@@ -1,0 +1,118 @@
+import { continents, countries, lessons, oceans } from './geography.js';
+
+const STORAGE_KEY = 'where-in-the-world.v1';
+export const collections = { continent: continents, ocean: oceans, country: countries, capital: countries, flag: countries };
+export const questions = Object.fromEntries(Object.entries(collections).flatMap(([kind, places]) =>
+  places.map(place => {
+    const key = kind + ':' + place.id;
+    return [key, { key, kind, place, answer: kind === 'capital' ? place.capital : place.name }];
+  })
+));
+
+export function blankProgress() {
+  return { version: 1, cards: {}, lessons: {}, days: {}, daily: {}, destinations: {}, answered: 0, correct: 0, xp: 0, selected: null };
+}
+
+export function readProgress(storage) {
+  try {
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY));
+    if (saved?.version !== 1) return blankProgress();
+    const progress = blankProgress();
+    for (const key of ['cards', 'lessons', 'days', 'daily', 'destinations']) {
+      if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) progress[key] = saved[key];
+    }
+    for (const key of ['answered', 'correct', 'xp']) {
+      if (Number.isSafeInteger(saved[key]) && saved[key] >= 0) progress[key] = saved[key];
+    }
+    progress.selected = countries.some(place => place.id === saved.selected) ? saved.selected : null;
+    return progress;
+  } catch {
+    return blankProgress();
+  }
+}
+
+export function saveProgress(storage, progress) {
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function localDay(date = new Date()) {
+  const part = value => String(value).padStart(2, '0');
+  return [date.getFullYear(), part(date.getMonth() + 1), part(date.getDate())].join('-');
+}
+
+export function shiftDay(day, offset) {
+  const [year, month, date] = day.split('-').map(Number);
+  return localDay(new Date(year, month - 1, date + offset, 12));
+}
+
+export function streak(progress, today = localDay()) {
+  let day = progress.days[today] ? today : shiftDay(today, -1);
+  let length = 0;
+  while (progress.days[day]) {
+    length++;
+    day = shiftDay(day, -1);
+  }
+  return length;
+}
+
+const interval = [1, 3, 7, 14, 30];
+
+export function recordAnswer(progress, key, correct, hinted, today = localDay()) {
+  const previous = progress.cards[key] ?? { box: 0, errors: 0 };
+  const clean = correct && !hinted;
+  const box = clean ? Math.min(previous.box + 1, interval.length) : 0;
+  progress.cards[key] = {
+    box,
+    errors: previous.errors + (correct ? 0 : 1),
+    due: shiftDay(today, clean ? interval[box - 1] : 0),
+  };
+  progress.answered++;
+  if (correct) progress.correct++;
+  progress.xp += clean ? 10 : correct ? 5 : 0;
+}
+
+export function reviewKeys(progress, today = localDay()) {
+  return Object.keys(progress.cards).filter(key => questions[key] && progress.cards[key]?.due <= today)
+    .sort((a, b) => progress.cards[a].box - progress.cards[b].box || progress.cards[a].due.localeCompare(progress.cards[b].due) ||
+      progress.cards[b].errors - progress.cards[a].errors);
+}
+
+export function lessonKeys(lesson) {
+  return lesson.ids.flatMap(id => (lesson.kind === 'region' ? ['country', 'capital', 'flag'] : [lesson.kind])
+    .map(kind => kind + ':' + id));
+}
+
+export function dailyKeys(progress, day = localDay()) {
+  const starter = lessons.slice(0, 5).flatMap(lessonKeys);
+  const number = Number(day.replaceAll('-', ''));
+  const rotated = starter.map((_, index) => starter[(index * 7 + number) % starter.length]);
+  return [...new Set([...reviewKeys(progress, day).slice(0, 3), ...rotated])].slice(0, 7);
+}
+
+export function repeatMiss(queue, index, repeated) {
+  const key = queue[index];
+  if (repeated.has(key)) return;
+  repeated.add(key);
+  queue.splice(Math.min(index + 3, queue.length), 0, key);
+}
+
+export function optionsFor(question, turn) {
+  const pool = collections[question.kind].filter(place => place.id !== question.place.id);
+  const alternatives = Array.from({ length: 3 }, (_, index) => pool[(turn * 5 + index) % pool.length]);
+  alternatives.splice((turn + question.place.id.charCodeAt(0)) % 4, 0, question.place);
+  return alternatives.map(place => question.kind === 'capital' ? place.capital : place.name);
+}
+
+export const achievements = [
+  { title: 'First steps', icon: 'compass', description: 'Complete your first lesson', earned: p => Object.keys(p.lessons).length > 0 },
+  { title: 'On a roll', icon: 'flame', description: 'Build a 3-day streak', earned: p => Object.keys(p.days).some(day => streak(p, day) >= 3) },
+  { title: 'World explorer', icon: 'globe', description: 'Complete the continents and oceans lessons', earned: p => p.lessons.continents && p.lessons.oceans },
+  { title: 'Daily explorer', icon: 'spark', description: 'Finish three daily challenges', earned: p => Object.keys(p.daily).length >= 3 },
+  { title: 'Ready to go', icon: 'plane', description: 'Finish a travel practice session', earned: p => Object.keys(p.destinations).length > 0 },
+  { title: 'Getting familiar', icon: 'trophy', description: 'Reach 500 XP', earned: p => p.xp >= 500 },
+];

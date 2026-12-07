@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { continents, countries, lessons, oceans } from '../geography.js';
+import {
+  achievements, blankProgress, dailyKeys, lessonKeys, localDay, optionsFor,
+  questions, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
+} from '../learning.js';
+import { project, worldMap } from '../visuals.js';
+
+const day = '2026-12-07';
+
+test('all lessons reference valid questions with four distinct answers', () => {
+  assert.equal(continents.length, 7);
+  assert.equal(oceans.length, 5);
+  for (const lesson of lessons) {
+    for (const [index, key] of lessonKeys(lesson).entries()) {
+      const question = questions[key];
+      assert.ok(question, key);
+      const options = optionsFor(question, index);
+      assert.equal(new Set(options).size, 4);
+      assert.ok(options.includes(question.answer));
+    }
+  }
+});
+
+test('each curriculum country has a Natural Earth geometry and a local flag', () => {
+  const atlas = JSON.parse(readFileSync(new URL('../data/map.json', import.meta.url)));
+  assert.equal(atlas.countries.length, 177);
+  assert.equal(new Set(atlas.countries.map(([code]) => code)).size, 177);
+  for (const country of countries) {
+    assert.ok(atlas.countries.some(([code, shape]) => code === country.id && shape.startsWith('M')), country.id);
+    assert.match(readFileSync(new URL('../data/flags/' + country.id.toLowerCase() + '.svg', import.meta.url), 'utf8'), /<svg/);
+  }
+  assert.deepEqual(project(0, 0), [480, 230]);
+  assert.match(worldMap(atlas, { mode: 'quiz', markers: [oceans[0]] }), /aria-label="Map marker 1"/);
+});
+
+test('mistakes and hinted answers are due now, then graduate to spaced intervals', () => {
+  const progress = blankProgress();
+  const key = 'country:CA';
+  recordAnswer(progress, key, false, false, day);
+  assert.deepEqual(reviewKeys(progress, day), [key]);
+  recordAnswer(progress, key, true, true, day);
+  assert.deepEqual(reviewKeys(progress, day), [key]);
+  recordAnswer(progress, key, true, false, day);
+  assert.deepEqual(reviewKeys(progress, day), []);
+  assert.deepEqual(reviewKeys(progress, shiftDay(day, 1)), [key]);
+  recordAnswer(progress, key, true, false, shiftDay(day, 1));
+  assert.equal(progress.cards[key].due, shiftDay(day, 4));
+  assert.equal(progress.cards[key].errors, 1);
+  assert.equal(progress.xp, 25);
+  assert.equal(progress.correct, 3);
+  assert.equal(progress.answered, 4);
+});
+
+test('missed cards repeat once per session, including on the last question', () => {
+  const queue = ['a', 'b', 'c', 'd'];
+  const repeated = new Set();
+  repeatMiss(queue, 0, repeated);
+  assert.deepEqual(queue, ['a', 'b', 'c', 'a', 'd']);
+  repeatMiss(queue, 3, repeated);
+  repeatMiss(queue, 4, repeated);
+  assert.deepEqual(queue, ['a', 'b', 'c', 'a', 'd', 'd']);
+});
+
+test('daily challenge has seven distinct cards, varies by local day and prioritizes misses', () => {
+  const progress = blankProgress();
+  const key = 'country:PG';
+  recordAnswer(progress, key, false, false, day);
+  const keys = dailyKeys(progress, day);
+  assert.equal(new Set(keys).size, 7);
+  assert.equal(keys[0], key);
+  assert.deepEqual(keys, dailyKeys(progress, day));
+  assert.notDeepEqual(keys, dailyKeys(progress, shiftDay(day, 1)));
+});
+
+test('streak survives until the next local day ends and historical awards remain earned', () => {
+  const progress = blankProgress();
+  progress.days = { '2024-02-28': 1, '2024-02-29': 2, '2024-03-01': 1 };
+  assert.equal(localDay(new Date(2024, 1, 29, 23, 45)), '2024-02-29');
+  assert.equal(streak(progress, '2024-03-02'), 3);
+  assert.equal(streak(progress, '2024-03-03'), 0);
+  assert.ok(achievements.find(award => award.title === 'On a roll').earned(progress));
+});
+
+test('progress round-trips and handles unavailable storage', () => {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+  const progress = blankProgress();
+  progress.selected = 'JP';
+  recordAnswer(progress, 'flag:JP', true, false, day);
+  assert.ok(saveProgress(storage, progress));
+  assert.deepEqual(readProgress(storage), progress);
+  assert.deepEqual(readProgress({ getItem: () => 'broken' }), blankProgress());
+  assert.equal(saveProgress({ setItem() { throw new Error('Unavailable'); } }, progress), false);
+});

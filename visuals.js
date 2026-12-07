@@ -1,0 +1,64 @@
+const paths = {
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5Z"/>',
+  book: '<path d="M12 6v15m0-14c-3-3-7-3-10-2v14c4-1 7-1 10 2 3-3 6-3 10-2V5c-3-1-7-1-10 2Z"/>',
+  map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15"/>',
+  plane: '<path d="m17 21-4-7-4 3v3l-2 1-2-4-4-2 1-2h3l3-4-7-4 2-2 9 2 4-4a2 2 0 0 1 3 3l-4 4 2 9Z" transform="translate(2 1) scale(.92)"/>',
+  chart: '<path d="M4 3v17h17M9 15v-4m5 4V7m5 8V4"/>',
+  flame: '<path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-12-2 2-3 4-3 7-1-1-2-2-2-4-2 3-4 6-4 9 0 4 3 7 7 7Z"/><path d="M10 19c-1-2 0-4 2-6 0 2 3 3 2 6"/>',
+  spark: '<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6ZM5 3v4M3 5h4"/>',
+  bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/>',
+  waves: '<path d="M2 7c2 0 2-2 5-2s3 2 5 2 3-2 5-2 3 2 5 2M2 13c2 0 2-2 5-2s3 2 5 2 3-2 5-2 3 2 5 2M2 19c2 0 2-2 5-2s3 2 5 2 3-2 5-2 3 2 5 2"/>',
+  pin: '<path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  flag: '<path d="M5 22V3m0 1c5-5 9 5 15 0v12c-6 5-10-5-15 0"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="M20 12H5m6-6-6 6 6 6"/>',
+  check: '<path d="m5 12 4 4 10-10"/>',
+  trophy: '<path d="M7 3h10v7a5 5 0 0 1-10 0Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8"/>',
+  repeat: '<path d="M20 8a8 8 0 1 0 0 8m0-13v5h-5"/>',
+  bulb: '<path d="M8 16c0-2-3-3-3-7a7 7 0 1 1 14 0c0 4-3 5-3 7Zm1 3h6m-5 3h4"/>',
+};
+
+export function icon(name, size = 22) {
+  return '<svg aria-hidden="true" width="' + size + '" height="' + size +
+    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+    paths[name] + '</svg>';
+}
+
+export function project(lon, lat) {
+  const latitude = Math.asin(Math.sqrt(3) / 2 * Math.sin(lat * Math.PI / 180));
+  const squared = latitude ** 2;
+  const sixth = latitude ** 6;
+  const x = 2 * Math.sqrt(3) * lon * Math.PI / 180 * Math.cos(latitude) /
+    (3 * (1.340264 - .24378 * squared + sixth * (.00606 + .031006 * squared)));
+  const y = latitude * (1.340264 - .08126 * squared + sixth * (.000893 + .003796 * squared));
+  return [480 + x * 170, 230 - y * 170];
+}
+
+export const escape = value => String(value).replace(/[&<>"']/g, character =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+
+const heroPins = [[-103, 45], [-55, -15], [20, 46], [109, 36], [134, -25]];
+export function worldMap(atlas, { mode = 'study', active = '', markers = [], viewBox = '0 0 960 460' } = {}) {
+  const decorative = mode === 'hero';
+  if (!atlas) return decorative ? '<div class="map-placeholder" aria-hidden="true">' + icon('globe', 180) + '</div>' : '<p class="map-unavailable">Map unavailable. You can continue with the text options.</p>';
+  const grid = '<path class="graticule" d="' + atlas.grid + '"/>';
+  const features = atlas.countries.map(([code, shape, label], index) => {
+    const interactive = mode === 'atlas';
+    return '<path class="land shade-' + index % 5 + (code === active ? ' active-land' : '') + '" d="' + shape + '"' +
+      (interactive ? ' data-country="' + code + '" aria-label="' + escape(label) + '"' : '') + '/>';
+  }).join('');
+  const points = decorative ? heroPins.map(([lon, lat]) => ({ lon, lat })) : markers;
+  const pins = points.map((point, index) => {
+    const [x, y] = project(point.lon, point.lat);
+    const action = mode === 'quiz' ? ' data-answer="' + escape(point.name) + '" role="button" tabindex="0" aria-label="Map marker ' + (index + 1) + '"' : '';
+    return '<g class="map-pin" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"' + action + '>' +
+      '<circle class="pin-halo" r="18"/><circle class="pin-dot" r="8"/>' +
+      (mode.startsWith('quiz') ? '<text text-anchor="middle" y="4">' + (index + 1) + '</text>' : '') + '</g>';
+  }).join('');
+  return '<svg class="world-map map-' + mode + '" viewBox="' + viewBox + '"' +
+    (decorative ? ' aria-hidden="true"' : ' role="' + (mode === 'atlas' || mode === 'quiz' ? 'group' : 'img') + '" aria-label="' + (mode === 'quiz' ? 'World map with numbered answer markers' : 'Equal Earth world map') + '"') +
+    ' xmlns="http://www.w3.org/2000/svg">' + grid + features + pins + '</svg>';
+}
