@@ -29,13 +29,16 @@ for feature in source["features"]:
     properties = feature["properties"]
     geometry = feature["geometry"]
     polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
-    code = properties["ISO_A2_EH"]
-    if code == "-99":
+    # Some dependent areas share a country code in ISO_A2_EH.
+    code = properties["ISO_A2"]
+    if len(code) != 2:
+        code = properties["ISO_A2_EH"] if properties["TYPE"] in ("Sovereign country", "Country") else "-99"
+    if len(code) != 2:
         code = properties["ADM0_A3"]
     label = properties["NAME_EN"]
     shape = "".join(path((project(lon, lat) for lon, lat in ring), True)
                     for polygon in polygons for ring in polygon)
-    countries.append([code, shape, label])
+    countries.append([code, shape, label, *project(properties["LABEL_X"], properties["LABEL_Y"]), properties["LABELRANK"]])
 
 grid = "".join(path(project(lon, lat) for lat in range(-90, 91, 3)) for lon in range(-180, 181, 30))
 grid += "".join(path(project(lon, lat) for lon in range(-180, 181, 3)) for lat in range(-60, 61, 30))

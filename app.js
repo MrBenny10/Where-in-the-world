@@ -4,6 +4,7 @@ import {
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
 } from './learning.js';
 import { escape, icon, project, worldMap } from './visuals.js';
+import { connectMap, focusMap, readMapView } from './map-navigation.js';
 
 const main = document.querySelector('#content');
 const nav = document.querySelector('#nav');
@@ -16,7 +17,7 @@ let atlas;
 let session;
 let studyIndex = 0;
 let mapSelection = '';
-let mapZoom = false;
+let atlasView;
 let mapTab = 'country';
 let learnTab = 'basics';
 let progressTab = 'stats';
@@ -104,13 +105,9 @@ function placeDetails(place, kind) {
     '<p class="place-fact">' + facts[factTab] + '</p>';
 }
 
-function placeMap(place, kind, zoom = false) {
-  let viewBox;
-  if (zoom) {
-    const [x, y] = project(place.lon, place.lat);
-    viewBox = (x - 145) + ' ' + (y - 88) + ' 290 176';
-  }
-  return worldMap(atlas, { active: kind === 'country' ? place.id : '', markers: [place], viewBox });
+function placeMap(place, kind) {
+  const view = kind === 'country' ? focusMap(...project(place.lon, place.lat)) : undefined;
+  return worldMap(atlas, { active: kind === 'country' ? place.id : '', markers: [place], view });
 }
 
 function renderQuick() {
@@ -148,8 +145,7 @@ function renderLesson(lesson) {
     '<div class="page-heading"><h1>' + lesson.title + '</h1></div>' +
     tabs('Study views', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) +
     '<article class="panel study-card">' + (placeTab === 'map' ? '<div class="map-frame">' +
-      placeMap(place, country ? 'country' : lesson.kind, mapZoom) + '<button type="button" class="map-toggle" data-zoom>' +
-      (mapZoom ? 'World view' : 'Zoom in') + '</button></div><div class="panel-body"><h2>' + place.name + '</h2><p>' +
+      placeMap(place, country ? 'country' : lesson.kind) + '</div><div class="panel-body"><h2>' + place.name + '</h2><p>' +
       place.hint + '</p></div>' : '<div class="panel-body">' + (country ? '' : '<h2>' + place.name + '</h2>') +
       placeDetails(place, lesson.kind === 'region' ? 'country' : lesson.kind) + '</div>') +
     '</article><div class="action-row study-actions">' +
@@ -164,12 +160,9 @@ function renderExplore() {
   const known = atlas?.countries.find(([code]) => code === mapSelection);
   const options = mapTab === 'country' && atlas
     ? atlas.countries.map(([code, , name]) => ({ id: code, name })).sort((a, b) => a.name.localeCompare(b.name)) : places;
-  let viewBox;
-  if (mapZoom && place) {
-    const [x, y] = project(place.lon, place.lat);
-    viewBox = (x - 145) + ' ' + (y - 88) + ' 290 176';
-  }
-  return '<div class="narrow atlas-view">' + heading('Explore the world', 'Choose a place or tap a country on the map.') +
+  const point = place ? project(place.lon, place.lat) : known?.slice(3, 5);
+  const view = atlasView ?? (point ? focusMap(...point) : undefined);
+  return '<div class="narrow atlas-view">' + heading('Explore the world', 'Pinch to zoom or drag to explore. Tap a country to select it.') +
     tabs('Map category', 'map', mapTab, [['country','Countries'], ['continent','Continents'], ['ocean','Oceans']]) +
     '<div class="atlas-toolbar"><div class="atlas-controls"><label for="place-select">Find a place</label>' +
     '<select id="place-select"><option value="">Choose a place</option>' + options.map(item =>
@@ -177,8 +170,8 @@ function renderExplore() {
     '</select></div>' + tabs('Place view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) + '</div>' +
     (placeTab === 'map' ? '<section class="panel"><div class="map-frame">' + worldMap(atlas, {
       mode: mapTab === 'country' ? 'atlas' : 'study', active: mapTab === 'country' ? mapSelection : '',
-      markers: place ? [place] : [], viewBox,
-    }) + (place ? '<button type="button" class="map-toggle" data-zoom>' + (mapZoom ? 'World view' : 'Zoom in') + '</button>' : '') +
+      markers: place ? [place] : [], view,
+    }) +
     '</div></section>' : '<section class="panel panel-body atlas-details" aria-live="polite">' +
     (place ? (mapTab === 'country' ? placeDetails(place, 'country') : '<h2>' + place.name + '</h2><p>' + place.fact + '</p>') :
       known ? '<h2>' + escape(known[2]) + '</h2><p>Highlighted on the world map.</p>' :
@@ -193,8 +186,7 @@ function renderTravel() {
     '<select id="destination"><option value="">Choose a country</option>' + [...countries].sort((a, b) => a.name.localeCompare(b.name)).map(item =>
       '<option value="' + item.id + '"' + (place?.id === item.id ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('') +
     '</select></div>' + (place ? tabs('Destination view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) : '') + '</div>' +
-    (placeTab === 'map' || !place ? '<section class="panel"><div class="map-frame">' + (place ? placeMap(place, 'country', mapZoom) : worldMap(atlas)) +
-    (place ? '<button type="button" class="map-toggle" data-zoom>' + (mapZoom ? 'World view' : 'Zoom in') + '</button>' : '') +
+    (placeTab === 'map' || !place ? '<section class="panel"><div class="map-frame">' + (place ? placeMap(place, 'country') : worldMap(atlas)) +
     '</div></section>' : '<section class="panel panel-body atlas-details">' + placeDetails(place, 'country') + '</section>') +
     (place ? '<div class="action-row">' + button(progress.destinations[place.id] ? 'Practice again' : 'Practice this destination',
       '#practice/travel-' + place.id) + '</div>' : '') + '</div>';
@@ -361,6 +353,7 @@ function render() {
   }
   main.innerHTML = (!canSave ? '<p class="storage-notice" role="status">Progress will last until you close or reload this page. Browser storage is unavailable.</p>' : '') +
     (view ?? '<div class="narrow">' + heading('Page not found', 'There’s more to explore on the learning path.', ['Learning path', '#learn']) + '</div>');
+  connectMap(main);
 }
 
 function grade(answer) {
@@ -419,17 +412,12 @@ main.addEventListener('click', event => {
     session.hintVisible = !session.hintVisible;
     render();
     main.querySelector('[data-hint]').focus();
-  } else if (target.matches('[data-zoom]')) {
-    mapZoom = !mapZoom;
-    render();
-    main.querySelector('[data-zoom]').focus();
   } else if (target.matches('[data-quick-card]')) {
     studyIndex = Number(target.dataset.quickCard);
     render();
     main.querySelector('#quick-card-title').focus();
   } else if (target.matches('[data-study]')) {
     studyIndex = Number(target.dataset.study);
-    mapZoom = false;
     render();
     main.querySelector('#study-place').focus();
   } else if (target.matches('[data-page]')) {
@@ -440,23 +428,27 @@ main.addEventListener('click', event => {
     const { tab, value } = target.dataset;
     if (tab === 'learn') learnTab = value;
     if (tab === 'progress') progressTab = value;
-    if (tab === 'place') placeTab = value;
+    if (tab === 'place') {
+      const currentMap = main.querySelector('[data-map-surface]');
+      if (currentRoute()[0] === 'explore' && currentMap) atlasView = readMapView(currentMap);
+      placeTab = value;
+    }
     if (tab === 'fact') factTab = value;
     if (tab === 'about') aboutTab = value;
     if (tab === 'map') {
       factTab = 'capital';
       mapTab = value;
       mapSelection = '';
-      mapZoom = false;
+      atlasView = undefined;
     }
     listPage = 0;
     render();
     main.querySelector('[data-tab="' + tab + '"][aria-pressed="true"]').focus();
   } else if (target.matches('[data-country]')) {
     mapSelection = target.dataset.country;
-    mapZoom = false;
+    atlasView = readMapView(target.ownerSVGElement);
     render();
-    main.querySelector('#place-select').focus();
+    main.querySelector('#place-select').focus({ preventScroll: true });
   }
 });
 
@@ -475,10 +467,10 @@ main.addEventListener('change', event => {
     studyIndex = Number(event.target.value);
   } else if (event.target.id === 'place-select') {
     mapSelection = event.target.value;
+    atlasView = undefined;
   } else {
     return;
   }
-  mapZoom = false;
   render();
   document.getElementById(event.target.id).focus();
 });
@@ -490,11 +482,11 @@ document.querySelector('.skip').addEventListener('click', event => {
 
 window.addEventListener('hashchange', () => {
   factTab = 'capital';
+  atlasView = undefined;
   listPage = 0;
   placeTab = currentRoute()[0] === 'lesson' ? 'details' : 'map';
   session = null;
   studyIndex = 0;
-  mapZoom = false;
   render();
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);

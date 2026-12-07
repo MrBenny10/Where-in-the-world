@@ -101,7 +101,6 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .map-quiz .map-pin:hover .pin-dot, .map-quiz .map-pin:focus .pin-dot { fill: #634327; }
 .map-frame :is(.map-quiz, .map-quiz-answered) text { fill: white; font: 700 13px var(--sans); }
 .map-answered .map-pin { cursor: default; }
-.map-toggle { position: absolute; right: 8px; bottom: 8px; min-height: 44px; background: var(--paper); color: var(--deep); border: 1px solid #c8d6c6; border-radius: 10px; padding: 4px 10px; font-weight: 700; font-size: .8rem; }
 .map-unavailable { margin: 0; padding: 24px; }
 .place-identity { display: flex; align-items: center; gap: 13px; }
 .flag { border-radius: 5px; box-shadow: 0 0 0 1px #232b2422; }
@@ -343,3 +342,18 @@ select { width: 100%; min-height: 44px; border: 1px solid #b8c5b7; border-radius
   .study-view .study-actions { grid-column: 2; grid-row: 2; }
   .study-view .study-card { grid-column: 1 / -1; }
 }
+
+.world-map[data-map-surface] { touch-action: none; user-select: none; cursor: grab; }
+.world-map[data-map-surface]:active { cursor: grabbing; }
+.world-map[data-map-surface]:focus-visible { outline-offset: -3px; }
+.map-symbol, .map-label { transform: scale(var(--map-inverse-zoom, 1)); }
+.map-label { display: none; pointer-events: none; font: 700 25px var(--sans); fill: #204333; stroke: #f7fbef; stroke-width: 4px; paint-order: stroke; }
+[data-label-detail="regional"] .map-label:is(.rank-1, .rank-2),
+[data-label-detail="local"] .map-label:is(.rank-2, .rank-3, .rank-4, .rank-5), .map-label.map-label-active { display: inline; }
+.map-label-active { fill: #16392b; }
+.land { vector-effect: non-scaling-stroke; stroke-width: .5px; }
+.land.active-land { vector-effect: non-scaling-stroke; stroke-width: 1px; }
+.map-controls { display: flex; position: absolute; z-index: 1; top: 5px; right: 5px; gap: 1px; border: 1px solid #c8d6c6; border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); }
+.map-controls button { touch-action: manipulation; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--deep); font-size: 1.3rem; line-height: 1; }
+.map-controls button:hover { background: #e7efdf; }
+.map-controls button[aria-disabled="true"] { opacity: .46; cursor: default; }

@@ -8,6 +8,8 @@ import {
 } from '../learning.js';
 import { project, worldMap } from '../visuals.js';
 
+import { constrainView, focusMap, mapViewBox, worldView, zoomMap } from '../map-navigation.js';
+
 const day = '2026-12-07';
 
 test('all lessons reference valid questions with four distinct answers', () => {
@@ -26,8 +28,8 @@ test('all lessons reference valid questions with four distinct answers', () => {
 
 test('each curriculum country has a Natural Earth geometry and a local flag', () => {
   const atlas = JSON.parse(readFileSync(new URL('../data/map.json', import.meta.url)));
-  assert.equal(atlas.countries.length, 177);
-  assert.equal(new Set(atlas.countries.map(([code]) => code)).size, 177);
+  assert.equal(atlas.countries.length, 242);
+  assert.equal(new Set(atlas.countries.map(([code]) => code)).size, 242);
   for (const country of countries) {
     assert.ok(atlas.countries.some(([code, shape]) => code === country.id && shape.startsWith('M')), country.id);
     assert.match(readFileSync(new URL('../data/flags/' + country.id.toLowerCase() + '.svg', import.meta.url), 'utf8'), /<svg/);
@@ -107,4 +109,15 @@ test('quick sessions use three distinct countries and rotate through the curricu
   }
   assert.equal(readProgress({ getItem: () => '{"version":1,"xp":120}' }).quickCompleted, 0);
   assert.equal(readProgress({ getItem: () => '{"version":1,"quickCompleted":2}' }).quickCompleted, 2);
+});
+
+test('map zoom keeps its anchor and clamps the view to the world bounds', () => {
+  const view = zoomMap(worldView, 2, [300, 180]);
+  assert.deepEqual(view, { x: 150, y: 90, zoom: 2 });
+  assert.equal(mapViewBox(view), '150 90 480 230');
+  assert.deepEqual(zoomMap(view, 2, [300, 180], [320, 190]), { x: 130, y: 80, zoom: 2 });
+  assert.deepEqual(zoomMap(view, .5, [300, 180]), worldView);
+  assert.deepEqual(constrainView(-6, 600, 2), { x: 0, y: 230, zoom: 2 });
+  assert.deepEqual(focusMap(0, 0), { x: 0, y: 0, zoom: 3 });
+  assert.equal(zoomMap(view, 100, [300, 180]).zoom, 12);
 });

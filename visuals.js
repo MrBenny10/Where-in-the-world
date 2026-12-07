@@ -1,3 +1,5 @@
+import { mapViewBox, worldView } from './map-navigation.js';
+
 const paths = {
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5Z"/>',
   book: '<path d="M12 6v15m0-14c-3-3-7-3-10-2v14c4-1 7-1 10 2 3-3 6-3 10-2V5c-3-1-7-1-10 2Z"/>',
@@ -40,25 +42,35 @@ export function project(lon, lat) {
 export const escape = value => String(value).replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
-const heroPins = [[-103, 45], [-55, -15], [20, 46], [109, 36], [134, -25]];
-export function worldMap(atlas, { mode = 'study', active = '', markers = [], viewBox = '0 0 960 460' } = {}) {
-  const decorative = mode === 'hero';
-  if (!atlas) return decorative ? '<div class="map-placeholder" aria-hidden="true">' + icon('globe', 180) + '</div>' : '<p class="map-unavailable">Map unavailable. You can continue with the text options.</p>';
+function mapControls() {
+  const actions = [
+    ['out', 'Zoom out', '<span aria-hidden="true">−</span>'],
+    ['in', 'Zoom in', '<span aria-hidden="true">+</span>'],
+    ['reset', 'Reset to world view', icon('globe', 19)],
+  ];
+  return '<div class="map-controls" role="group" aria-label="Map controls">' + actions.map(([action, label, content]) =>
+    '<button type="button" data-map-action="' + action + '" aria-label="' + label + '" title="' + label + '">' +
+    content + '</button>').join('') + '</div>';
+}
+
+export function worldMap(atlas, { mode = 'study', active = '', markers = [], view = worldView } = {}) {
+  if (!atlas) return '<p class="map-unavailable">Map unavailable. You can continue with the text options.</p>';
   const grid = '<path class="graticule" d="' + atlas.grid + '"/>';
-  const features = atlas.countries.map(([code, shape, label], index) => {
-    const interactive = mode === 'atlas';
-    return '<path class="land shade-' + index % 5 + (code === active ? ' active-land' : '') + '" d="' + shape + '"' +
-      (interactive ? ' data-country="' + code + '" aria-label="' + escape(label) + '"' : '') + '/>';
-  }).join('');
-  const points = decorative ? heroPins.map(([lon, lat]) => ({ lon, lat })) : markers;
-  const pins = points.map((point, index) => {
+  const features = atlas.countries.map(([code, shape, label], index) =>
+    '<path class="land shade-' + index % 5 + (code === active ? ' active-land' : '') + '" d="' + shape + '"' +
+    (mode === 'atlas' ? ' data-country="' + code + '" aria-label="' + escape(label) + '"' : '') + '/>').join('');
+  const labels = mode === 'atlas' ? atlas.countries.map(([code, , label, x, y, rank]) =>
+    '<g transform="translate(' + x + ',' + y + ')"><text class="map-label rank-' + rank + (active === code ? ' map-label-active' : '') +
+    '" text-anchor="middle" aria-hidden="true">' + escape(label) + '</text></g>').join('') : '';
+  const pins = markers.map((point, index) => {
     const [x, y] = project(point.lon, point.lat);
     const action = mode === 'quiz' ? ' data-answer="' + escape(point.name) + '" role="button" tabindex="0" aria-label="Map marker ' + (index + 1) + '"' : '';
     return '<g class="map-pin" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"' + action + '>' +
-      '<circle class="pin-halo" r="18"/><circle class="pin-dot" r="8"/>' +
-      (mode.startsWith('quiz') ? '<text text-anchor="middle" y="4">' + (index + 1) + '</text>' : '') + '</g>';
+      '<g class="map-symbol"><circle class="pin-halo" r="18"/><circle class="pin-dot" r="8"/>' +
+      (mode.startsWith('quiz') ? '<text text-anchor="middle" y="4">' + (index + 1) + '</text>' : '') + '</g></g>';
   }).join('');
-  return '<svg class="world-map map-' + mode + '" viewBox="' + viewBox + '"' +
-    (decorative ? ' aria-hidden="true"' : ' role="' + (mode === 'atlas' || mode === 'quiz' ? 'group' : 'img') + '" aria-label="' + (mode === 'quiz' ? 'World map with numbered answer markers' : 'Equal Earth world map') + '"') +
-    ' xmlns="http://www.w3.org/2000/svg">' + grid + features + pins + '</svg>';
+  return '<svg class="world-map map-' + mode + '" viewBox="' + mapViewBox(view) + '" data-map-surface data-zoom="' + view.zoom +
+    '" tabindex="0" role="group" aria-label="' + (mode === 'quiz' ? 'World map with numbered answer markers' : 'Equal Earth world map') +
+    '. Use plus and minus to zoom, arrow keys to pan, and Home to reset."' +
+    ' xmlns="http://www.w3.org/2000/svg">' + grid + features + labels + pins + '</svg>' + mapControls();
 }
