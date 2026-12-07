@@ -1,7 +1,7 @@
 import { continents, countries, lessons, oceans } from './geography.js';
 import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor,
-  questions, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
+  questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
 } from './learning.js';
 import { escape, icon, project, worldMap } from './visuals.js';
 
@@ -20,7 +20,7 @@ let mapZoom = false;
 let mapTab = 'country';
 
 const routes = [
-  ['learn', 'Learn', 'book'], ['explore', 'Explore', 'compass'],
+  ['quick', 'Quick', 'bolt'], ['learn', 'Learn', 'book'], ['explore', 'Explore', 'compass'],
   ['travel', 'Travel', 'plane'], ['progress', 'Progress', 'chart'],
 ];
 
@@ -96,6 +96,29 @@ function placeMap(place, kind, zoom = false) {
     viewBox = (x - 145) + ' ' + (y - 88) + ' 290 176';
   }
   return worldMap(atlas, { active: kind === 'country' ? place.id : '', markers: [place], viewBox });
+}
+
+function renderQuick() {
+  const keys = quickKeys(progress.quickCompleted);
+  const { kind, place } = questions[keys[studyIndex]];
+  const last = studyIndex === keys.length - 1;
+  const detail = {
+    country: ['Find it on the map', place.hint],
+    capital: ['Remember the capital', place.capitalFact],
+    flag: ['Recognize the flag', place.flagHint],
+  }[kind];
+  return '<section class="quick-session">' +
+    heading('Quick start', 'Read each card, then answer a short quiz on what you just learned.') +
+    '<p class="quick-step"><strong>Training</strong><span>Card ' + (studyIndex + 1) + ' of ' + keys.length + '</span></p>' +
+    '<article class="panel quick-card"><div class="panel-body"><p class="quick-skill">' + detail[0] +
+    '</p><h2 id="quick-card-title" tabindex="-1">' + place.name + '</h2><p class="quick-fact">' + detail[1] + '</p></div>' +
+    (kind === 'flag' ? '<div class="quiz-flag">' + flagImage(place, 'Flag of ' + place.name, 'quiz-flag-image') + '</div>' :
+      '<div class="map-frame">' + placeMap(place, 'country') + '</div>') + '</article>' +
+    '<div class="action-row quick-actions">' +
+    (studyIndex ? '<button class="button secondary" type="button" data-quick-card="' + (studyIndex - 1) + '">' + icon('back', 18) + ' Previous</button>' : '') +
+    (last ? button('Start quiz', '#practice/quick-' + progress.quickCompleted, 'arrow', 'primary push') :
+      '<button class="button primary push" type="button" data-quick-card="' + (studyIndex + 1) + '">Next card ' + icon('arrow', 18) + '</button>') +
+    '</div><a class="text-link" href="#learn">Browse all lessons</a></section>';
 }
 
 function renderLesson(lesson) {
@@ -184,12 +207,18 @@ function renderProgress() {
 
 function startSession(id) {
   const day = localDay();
+  const quickNumber = /^quick-(0|[1-9]\d*)$/.test(id) ? Number(id.slice(6)) : null;
+  const quick = Number.isSafeInteger(quickNumber) && quickNumber <= progress.quickCompleted;
   const lesson = lessons.find(item => item.id === id);
   const destination = countries.find(item => 'travel-' + item.id === id);
   let keys;
   let title;
   let home = '#learn';
-  if (lesson) {
+  if (quick) {
+    title = 'Quick quiz';
+    keys = quickKeys(quickNumber);
+    home = '#quick';
+  } else if (lesson) {
     title = lesson.title;
     keys = lessonKeys(lesson);
     home = '#lesson/' + lesson.id;
@@ -206,7 +235,7 @@ function startSession(id) {
   } else {
     return null;
   }
-  return { id, day, title, home, lesson, destination, keys, index: 0, repeated: new Set(), correct: 0, xp: 0 };
+  return { id, day, title, home, lesson, destination, quick, quickNumber, keys, index: 0, repeated: new Set(), correct: 0, xp: 0 };
 }
 
 function answerPrompt(question) {
@@ -233,7 +262,7 @@ function renderPractice(active) {
     return '<section class="narrow panel panel-body result"><span class="tile-icon yellow">' + icon('trophy', 34) +
       '</span><h1>Practice complete</h1><p>' + active.title + '</p><div class="result-stats"><div><strong>' + active.correct + ' / ' +
       active.keys.length + '</strong><span>Correct answers</span></div><div><strong>+' + active.xp +
-      '</strong><span>XP earned</span></div></div><div class="action-row">' + button('Keep learning', '#learn') +
+      '</strong><span>XP earned</span></div></div><div class="action-row">' + (active.quick ? button('Next quick session', '#quick') : button('Keep learning', '#learn')) +
       button('View progress', '#progress', '', 'secondary') + '</div></section>';
   }
   const question = questions[active.keys[active.index]];
@@ -279,13 +308,14 @@ function renderAbout() {
 }
 
 function currentRoute() {
-  const [page = 'learn', id] = location.hash.slice(1).split('/');
-  return [page || 'learn', id];
+  const [page, id] = location.hash.slice(1).split('/');
+  return [page || 'quick', id];
 }
 
 function render() {
   const [page, id] = currentRoute();
-  const current = page === 'lesson' || page === 'practice' ? 'learn' : page;
+  const current = page === 'practice' && id?.startsWith('quick-') ? 'quick' :
+    page === 'lesson' || page === 'practice' ? 'learn' : page;
   nav.innerHTML = routes.map(([key, label, glyph]) =>
     '<a href="#' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' + icon(glyph, 19) + '<span>' + label + '</span></a>').join('');
   headerStats.innerHTML = '<a href="#progress" title="Current streak">' + icon('flame', 20) + '<span>' + streak(progress) +
@@ -299,7 +329,7 @@ function render() {
     if (!session || session.id !== id) session = startSession(id);
     if (session) view = renderPractice(session);
   } else {
-    const pages = { learn: renderLearn, explore: renderExplore, travel: renderTravel, progress: renderProgress, about: renderAbout };
+    const pages = { quick: renderQuick, learn: renderLearn, explore: renderExplore, travel: renderTravel, progress: renderProgress, about: renderAbout };
     if (Object.hasOwn(pages, page)) view = pages[page]();
   }
   main.innerHTML = (!canSave ? '<p class="storage-notice" role="status">Progress will last until you close or reload this page. Browser storage is unavailable.</p>' : '') +
@@ -331,6 +361,7 @@ function nextQuestion() {
     session.done = true;
     const day = localDay();
     progress.days[day] = (progress.days[day] ?? 0) + 1;
+    if (session.quick && session.quickNumber === progress.quickCompleted) progress.quickCompleted++;
     if (session.lesson) progress.lessons[session.lesson.id] = true;
     if (session.destination) progress.destinations[session.destination.id] = true;
     if (session.id === 'daily') progress.daily[session.day] = true;
@@ -363,6 +394,10 @@ main.addEventListener('click', event => {
     mapZoom = !mapZoom;
     render();
     main.querySelector('[data-zoom]').focus();
+  } else if (target.matches('[data-quick-card]')) {
+    studyIndex = Number(target.dataset.quickCard);
+    render();
+    main.querySelector('#quick-card-title').focus();
   } else if (target.matches('[data-study]')) {
     studyIndex = Number(target.dataset.study);
     mapZoom = false;

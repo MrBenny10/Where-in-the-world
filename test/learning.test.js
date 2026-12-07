@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { continents, countries, lessons, oceans } from '../geography.js';
 import {
   achievements, blankProgress, dailyKeys, lessonKeys, localDay, optionsFor,
-  questions, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
+  questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
 } from '../learning.js';
 import { project, worldMap } from '../visuals.js';
 
@@ -94,4 +94,17 @@ test('progress round-trips and handles unavailable storage', () => {
   assert.deepEqual(readProgress(storage), progress);
   assert.deepEqual(readProgress({ getItem: () => 'broken' }), blankProgress());
   assert.equal(saveProgress({ setItem() { throw new Error('Unavailable'); } }, progress), false);
+});
+
+test('quick sessions use three distinct countries and rotate through the curriculum', () => {
+  assert.deepEqual(quickKeys(0), ['country:CA', 'capital:US', 'flag:MX']);
+  assert.notDeepEqual(quickKeys(0), quickKeys(1));
+  assert.deepEqual(quickKeys(countries.length), quickKeys(0));
+  for (let completed = 0; completed < countries.length; completed++) {
+    const keys = quickKeys(completed);
+    assert.deepEqual(keys.map(key => questions[key].kind), ['country', 'capital', 'flag']);
+    assert.equal(new Set(keys.map(key => questions[key].place.id)).size, 3);
+  }
+  assert.equal(readProgress({ getItem: () => '{"version":1,"xp":120}' }).quickCompleted, 0);
+  assert.equal(readProgress({ getItem: () => '{"version":1,"quickCompleted":2}' }).quickCompleted, 2);
 });

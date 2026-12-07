@@ -190,7 +190,7 @@ select { width: 100%; min-height: 48px; border: 1px solid #b8c5b7; border-radius
 .result-stats strong { color: var(--deep); font-size: 1.45rem; }
 .result-stats span { color: var(--muted); font-size: .81rem; }
 
-@media (max-width: 679px) {
+@media (max-width: 759px) {
   body { padding-bottom: calc(63px + env(safe-area-inset-bottom)); }
   .masthead { min-height: 65px; }
   .tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; justify-content: space-around; gap: 2px; background: #fcfbf5; padding: 5px 5px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
@@ -231,3 +231,17 @@ select { width: 100%; min-height: 48px; border: 1px solid #b8c5b7; border-radius
   .map-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .map-mode { margin: 0; padding: 0; text-decoration: underline; }
+
+.quick-session { width: min(100%, 530px); margin-inline: auto; }
+.quick-session .page-heading { margin-bottom: 15px; }
+.quick-step { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: var(--green); }
+.quick-card { overflow: hidden; }
+.quick-card .map-frame { display: grid; place-items: center; }
+.quick-card .world-map { width: min(100%, 420px); }
+.quick-card .pin-dot { fill: #204b3b; }
+.quick-card .quiz-flag { min-height: 157px; }
+.quick-card h2 { font-size: clamp(1.7rem, 5vw, 2.45rem); }
+.quick-skill { color: var(--green); font-weight: 750; margin-bottom: 4px; }
+.quick-card .quick-fact { margin: 7px 0 0; }
+.quick-actions { flex-wrap: nowrap; margin-top: 12px; }
+.quick-actions .primary { flex: 1; }

@@ -10,7 +10,7 @@ export const questions = Object.fromEntries(Object.entries(collections).flatMap(
 ));
 
 export function blankProgress() {
-  return { version: 1, cards: {}, lessons: {}, days: {}, daily: {}, destinations: {}, answered: 0, correct: 0, xp: 0, selected: null };
+  return { version: 1, cards: {}, lessons: {}, days: {}, daily: {}, destinations: {}, answered: 0, correct: 0, xp: 0, quickCompleted: 0, selected: null };
 }
 
 export function readProgress(storage) {
@@ -21,7 +21,7 @@ export function readProgress(storage) {
     for (const key of ['cards', 'lessons', 'days', 'daily', 'destinations']) {
       if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) progress[key] = saved[key];
     }
-    for (const key of ['answered', 'correct', 'xp']) {
+    for (const key of ['answered', 'correct', 'xp', 'quickCompleted']) {
       if (Number.isSafeInteger(saved[key]) && saved[key] >= 0) progress[key] = saved[key];
     }
     progress.selected = countries.some(place => place.id === saved.selected) ? saved.selected : null;
@@ -85,6 +85,12 @@ export function reviewKeys(progress, today = localDay()) {
 export function lessonKeys(lesson) {
   return lesson.ids.flatMap(id => (lesson.kind === 'region' ? ['country', 'capital', 'flag'] : [lesson.kind])
     .map(kind => kind + ':' + id));
+}
+
+export function quickKeys(completed) {
+  const kinds = ['country', 'capital', 'flag'];
+  const offset = (completed % countries.length) * kinds.length;
+  return kinds.map((kind, index) => kind + ':' + countries[(offset + index) % countries.length].id);
 }
 
 export function dailyKeys(progress, day = localDay()) {
