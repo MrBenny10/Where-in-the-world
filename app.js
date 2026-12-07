@@ -18,6 +18,12 @@ let studyIndex = 0;
 let mapSelection = '';
 let mapZoom = false;
 let mapTab = 'country';
+let learnTab = 'basics';
+let progressTab = 'stats';
+let placeTab = location.hash.startsWith('#lesson/') ? 'details' : 'map';
+let listPage = 0;
+let factTab = 'capital';
+let aboutTab = 'data';
 
 const routes = [
   ['quick', 'Quick', 'bolt'], ['learn', 'Learn', 'book'], ['explore', 'Explore', 'compass'],
@@ -47,32 +53,36 @@ function lessonCard(lesson) {
     icon('chevron', 17) + '</span></a>';
 }
 
+function tabs(label, action, selected, options) {
+  return '<div class="segmented" role="group" aria-label="' + label + '">' + options.map(([id, name]) =>
+    '<button type="button" data-tab="' + action + '" data-value="' + id + '" aria-pressed="' +
+    (selected === id) + '">' + name + '</button>').join('') + '</div>';
+}
+
+function pagedList(items, renderItem, label) {
+  const size = 3;
+  const count = Math.ceil(items.length / size);
+  const itemsShown = items.slice(listPage * size, (listPage + 1) * size);
+  return '<div class="lesson-list">' + itemsShown.map(renderItem).join('') + '</div>' +
+    (count > 1 ? '<div class="pager" role="group" aria-label="' + label + ' pages">' +
+      '<button class="button secondary" type="button" data-page="' + (listPage - 1) + '"' +
+      (listPage === 0 ? ' disabled' : '') + '>Previous</button><span tabindex="-1" id="list-position">Page ' +
+      (listPage + 1) + ' of ' + count + '</span><button class="button secondary" type="button" data-page="' +
+      (listPage + 1) + '"' + (listPage === count - 1 ? ' disabled' : '') + '>Next</button></div>' : '');
+}
+
 function renderLearn() {
-  const next = lessons.find(lesson => !progress.lessons[lesson.id]) ?? lessons[0];
   const due = reviewKeys(progress).length;
   const dailyDone = progress.daily[localDay()];
-  return '<div class="intro"><h1>Learn the world.</h1><p>Build your geography confidence, one small lesson at a time.</p></div>' +
-    '<div class="dashboard-grid"><div class="learning-column"><section class="hero">' +
-    '<div class="hero-art">' + worldMap(atlas, { mode: 'hero' }) + '</div>' +
-    '<div class="hero-content"><span class="hero-label">' + icon('compass', 17) + ' YOUR LEARNING PATH</span><h2>' + next.title +
-    '</h2><p>' + next.subtitle + '</p>' + button('Start learning', '#lesson/' + next.id, 'arrow', 'lime') + '</div></section>' +
-    '<section class="course-section"><div class="section-heading"><h2>Start with the basics</h2><span>' +
-    lessons.slice(0, 5).filter(lesson => progress.lessons[lesson.id]).length + ' of 5 complete</span></div>' +
-    '<div class="lesson-list">' + lessons.slice(0, 5).map(lessonCard).join('') + '</div></section>' +
-    '<section class="course-section"><div class="section-heading"><h2>Explore by region</h2></div><div class="lesson-list">' +
-    lessons.slice(5).map(lessonCard).join('') + '</div></section></div>' +
-    '<aside class="dashboard-side"><section class="side-card daily-card"><div class="side-top"><span class="tile-icon yellow">' + icon('bolt', 26) +
-    '</span><span class="time-chip">' + icon('clock', 15) + ' ~5 min</span></div>' +
-    '<h2>Daily challenge</h2><p>' + (dailyDone ? 'You’ve finished today’s challenge. Come back tomorrow for a fresh set.' :
-      'A short mix of map, capital and flag questions to keep what you learn fresh.') +
-    '</p>' + button(dailyDone ? 'View progress' : 'Start challenge', dailyDone ? '#progress' : '#practice/daily', 'arrow', 'primary block') + '</section>' +
-    '<section class="side-card review-card"><div class="side-top"><span class="tile-icon mint">' + icon('repeat', 25) +
-    '</span><span class="review-count">' + due + ' due</span></div><h2>Review practice</h2><p>' +
-    (due ? 'Revisit the places you missed or are due to practice again.' : 'Questions you miss or need to see again will appear here.') + '</p>' +
-    (due ? button('Review now', '#practice/review', 'arrow', 'secondary block') : '') + '</section>' +
-    '<section class="side-card travel-teaser"><div class="side-top"><span class="tile-icon peach">' + icon('plane', 24) +
-    '</span></div><h2>Going somewhere?</h2><p>Get to know your destination before you go.</p>' +
-    button('Travel mode', '#travel', 'arrow', 'secondary block') + '</section></aside></div>';
+  const practice = '<div class="practice-list"><section class="panel panel-body"><h2>Daily challenge</h2><p>' +
+    (dailyDone ? 'You’ve finished today’s challenge.' : 'Seven questions · about five minutes') + '</p>' +
+    button(dailyDone ? 'View progress' : 'Start challenge', dailyDone ? '#progress' : '#practice/daily') +
+    '</section><section class="panel panel-body"><h2>Review practice</h2><p>' +
+    (due ? due + ' due for review' : 'Questions due for review will appear here.') + '</p>' +
+    (due ? button('Review now', '#practice/review') : '') + '</section></div>';
+  return '<div class="narrow list-view">' + heading('Learn the world.', 'Pick a lesson or practice what you’ve learned.') +
+    tabs('Learning topics', 'learn', learnTab, [['basics', 'Basics'], ['regions', 'Regions'], ['practice', 'Practice']]) +
+    (learnTab === 'practice' ? practice : pagedList(learnTab === 'basics' ? lessons.slice(0, 5) : lessons.slice(5), lessonCard, 'Lesson')) + '</div>';
 }
 
 function flagImage(place, alt, className = 'flag') {
@@ -83,10 +93,15 @@ function flagImage(place, alt, className = 'flag') {
 function placeDetails(place, kind) {
   if (kind === 'continent' || kind === 'ocean') return '<p>' + place.fact + '</p>';
   const region = place.region === 'OC' ? 'Oceania' : continents.find(item => item.id === place.region).name;
+  const facts = {
+    capital: place.id === 'ZA' ? 'Pretoria (executive), Cape Town (legislative), Bloemfontein (traditionally judicial).' : place.capital,
+    location: place.hint,
+    flag: place.flagHint,
+  };
   return '<div class="place-identity">' + flagImage(place, 'Flag of ' + place.name) +
-    '<div><span class="muted">' + region + '</span><h2>' + place.name + '</h2></div></div><dl class="facts"><div><dt>Capital</dt><dd>' +
-    place.capital + '</dd></div><div><dt>Find it</dt><dd>' + place.hint + '</dd></div><div><dt>Flag</dt><dd>' + place.flagHint +
-    '</dd></div></dl>' + (place.id === 'ZA' ? '<p class="muted">' + place.capitalFact + '</p>' : '');
+    '<div><span class="muted">' + region + '</span><h2>' + place.name + '</h2></div></div>' +
+    tabs('Place facts', 'fact', factTab, [['capital', 'Capital'], ['location', 'Location'], ['flag', 'Flag']]) +
+    '<p class="place-fact">' + facts[factTab] + '</p>';
 }
 
 function placeMap(place, kind, zoom = false) {
@@ -118,24 +133,29 @@ function renderQuick() {
     (studyIndex ? '<button class="button secondary" type="button" data-quick-card="' + (studyIndex - 1) + '">' + icon('back', 18) + ' Previous</button>' : '') +
     (last ? button('Start quiz', '#practice/quick-' + progress.quickCompleted, 'arrow', 'primary push') :
       '<button class="button primary push" type="button" data-quick-card="' + (studyIndex + 1) + '">Next card ' + icon('arrow', 18) + '</button>') +
-    '</div><a class="text-link" href="#learn">Browse all lessons</a></section>';
+    '</div></section>';
 }
 
 function renderLesson(lesson) {
   const collection = collections[lesson.kind] ?? countries;
   const place = collection.find(item => item.id === lesson.ids[studyIndex]);
   const country = Boolean(place.capital);
-  return '<div class="narrow">' + heading(lesson.title, 'Study each place at your own pace, then try it from memory.', ['Learning path', '#learn']) +
-    '<div class="study-top"><strong>Place ' + (studyIndex + 1) + ' of ' + lesson.ids.length + '</strong><div class="study-dots" aria-label="Choose a study card">' +
-    lesson.ids.map((_, index) => '<button class="study-dot" type="button" data-study="' + index + '" aria-label="Study place ' + (index + 1) +
-      '"' + (index === studyIndex ? ' aria-current="true"' : '') + '>' + (index + 1) + '</button>').join('') + '</div></div>' +
-    '<article class="panel study-card"><div class="map-frame">' + placeMap(place, country ? 'country' : lesson.kind, mapZoom) +
-    '<button type="button" class="map-toggle" data-zoom>' + (mapZoom ? 'World view' : 'Zoom in') + '</button></div><div class="panel-body">' +
-    (country ? '' : '<h2>' + place.name + '</h2>') + placeDetails(place, lesson.kind === 'region' ? 'country' : lesson.kind) +
-    '</div></article><div class="action-row">' + (studyIndex ? '<button class="button secondary" type="button" data-study="' + (studyIndex - 1) + '">' + icon('back', 18) + ' Previous</button>' : '') +
+  return '<div class="narrow study-view"><div class="study-top">' +
+    '<a class="back-link" href="#learn">' + icon('back', 18) + ' Learning path</a>' +
+    '<select id="study-place" aria-label="Study card">' + lesson.ids.map((_, index) =>
+      '<option value="' + index + '"' + (index === studyIndex ? ' selected' : '') + '>Place ' + (index + 1) +
+      ' of ' + lesson.ids.length + '</option>').join('') + '</select></div>' +
+    '<div class="page-heading"><h1>' + lesson.title + '</h1></div>' +
+    tabs('Study views', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) +
+    '<article class="panel study-card">' + (placeTab === 'map' ? '<div class="map-frame">' +
+      placeMap(place, country ? 'country' : lesson.kind, mapZoom) + '<button type="button" class="map-toggle" data-zoom>' +
+      (mapZoom ? 'World view' : 'Zoom in') + '</button></div><div class="panel-body"><h2>' + place.name + '</h2><p>' +
+      place.hint + '</p></div>' : '<div class="panel-body">' + (country ? '' : '<h2>' + place.name + '</h2>') +
+      placeDetails(place, lesson.kind === 'region' ? 'country' : lesson.kind) + '</div>') +
+    '</article><div class="action-row study-actions">' +
+    (studyIndex ? '<button class="button secondary" type="button" data-study="' + (studyIndex - 1) + '">Previous</button>' : '') +
     (studyIndex < lesson.ids.length - 1 ? '<button class="button primary push" type="button" data-study="' + (studyIndex + 1) +
-      '">Next place ' + icon('arrow', 18) + '</button>' : button('Start practice', '#practice/' + lesson.id)) + '</div>' +
-    (studyIndex < lesson.ids.length - 1 ? '<a class="text-link" href="#practice/' + lesson.id + '">I’m ready to practice</a>' : '') + '</div>';
+      '">Next place</button>' : '') + button('Start quiz', '#practice/' + lesson.id, '', 'secondary') + '</div></div>';
 }
 
 function renderExplore() {
@@ -149,35 +169,35 @@ function renderExplore() {
     const [x, y] = project(place.lon, place.lat);
     viewBox = (x - 145) + ' ' + (y - 88) + ' 290 176';
   }
-  return heading('Explore the world', 'Pick a place to see where it is. You can also tap countries directly on the map.') +
-    '<div class="segmented" aria-label="Map category">' + [['country','Countries'], ['continent','Continents'], ['ocean','Oceans']].map(([id, label]) =>
-      '<button type="button" data-map-tab="' + id + '" aria-pressed="' + (mapTab === id) + '">' + label + '</button>').join('') +
-    '</div><div class="explore-grid"><section class="panel"><div class="panel-body atlas-controls"><label for="place-select">Find a place</label>' +
+  return '<div class="narrow atlas-view">' + heading('Explore the world', 'Choose a place or tap a country on the map.') +
+    tabs('Map category', 'map', mapTab, [['country','Countries'], ['continent','Continents'], ['ocean','Oceans']]) +
+    '<div class="atlas-toolbar"><div class="atlas-controls"><label for="place-select">Find a place</label>' +
     '<select id="place-select"><option value="">Choose a place</option>' + options.map(item =>
       '<option value="' + item.id + '"' + (item.id === mapSelection ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('') +
-    '</select></div><div class="map-frame">' + worldMap(atlas, {
+    '</select></div>' + tabs('Place view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) + '</div>' +
+    (placeTab === 'map' ? '<section class="panel"><div class="map-frame">' + worldMap(atlas, {
       mode: mapTab === 'country' ? 'atlas' : 'study', active: mapTab === 'country' ? mapSelection : '',
       markers: place ? [place] : [], viewBox,
     }) + (place ? '<button type="button" class="map-toggle" data-zoom>' + (mapZoom ? 'World view' : 'Zoom in') + '</button>' : '') +
-    '</div></section><aside class="panel panel-body atlas-details" aria-live="polite">' +
+    '</div></section>' : '<section class="panel panel-body atlas-details" aria-live="polite">' +
     (place ? (mapTab === 'country' ? placeDetails(place, 'country') : '<h2>' + place.name + '</h2><p>' + place.fact + '</p>') :
       known ? '<h2>' + escape(known[2]) + '</h2><p>Highlighted on the world map.</p>' :
         '<span class="tile-icon mint">' + icon('compass', 28) + '</span><h2>Choose a place</h2><p>See its location and read a short guide for places covered in the lessons.</p>') +
-    '</aside></div>';
+    '</section>') + '</div>';
 }
 
 function renderTravel() {
   const place = countries.find(item => item.id === progress.selected);
-  return heading('Travel mode', 'Get familiar with a destination’s location, capital and flag.') +
-    '<div class="explore-grid"><section class="panel"><div class="panel-body atlas-controls"><label for="destination">Your destination</label>' +
+  return '<div class="narrow atlas-view">' + heading('Travel mode', 'Get to know your destination before you go.') +
+    '<div class="atlas-toolbar"><div class="atlas-controls"><label for="destination">Your destination</label>' +
     '<select id="destination"><option value="">Choose a country</option>' + [...countries].sort((a, b) => a.name.localeCompare(b.name)).map(item =>
       '<option value="' + item.id + '"' + (place?.id === item.id ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('') +
-    '</select></div><div class="map-frame">' + (place ? placeMap(place, 'country', mapZoom) : worldMap(atlas)) +
+    '</select></div>' + (place ? tabs('Destination view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) : '') + '</div>' +
+    (placeTab === 'map' || !place ? '<section class="panel"><div class="map-frame">' + (place ? placeMap(place, 'country', mapZoom) : worldMap(atlas)) +
     (place ? '<button type="button" class="map-toggle" data-zoom>' + (mapZoom ? 'World view' : 'Zoom in') + '</button>' : '') +
-    '</div></section><aside class="panel panel-body atlas-details">' +
-    (place ? placeDetails(place, 'country') + button(progress.destinations[place.id] ? 'Practice again' : 'Practice this destination', '#practice/travel-' + place.id) :
-      '<span class="tile-icon peach">' + icon('plane', 28) + '</span><h2>Pick a destination</h2><p>Choose from ' + countries.length + ' countries to open a short guide and a practice session.</p>') +
-    '</aside></div>';
+    '</div></section>' : '<section class="panel panel-body atlas-details">' + placeDetails(place, 'country') + '</section>') +
+    (place ? '<div class="action-row">' + button(progress.destinations[place.id] ? 'Practice again' : 'Practice this destination',
+      '#practice/travel-' + place.id) + '</div>' : '') + '</div>';
 }
 
 function renderProgress() {
@@ -188,21 +208,25 @@ function renderProgress() {
   const stats = [['flame', streak(progress), 'Day streak'], ['bolt', progress.xp, 'Total XP'], ['check', accuracy, 'Answer accuracy'],
     ['globe', studied, 'Cards remembered'], ['book', Object.keys(progress.lessons).length + ' / ' + lessons.length, 'Lessons completed'],
     ['spark', Object.keys(progress.daily).length, 'Daily challenges']];
-  return heading('Your progress', 'See what you’ve learned and build a rhythm that works for you.') +
-    '<div class="stat-grid">' + stats.map(([glyph, value, label]) =>
+  const summary = '<div class="stat-grid">' + stats.map(([glyph, value, label]) =>
       '<div class="panel stat"><span class="tile-icon mint">' + icon(glyph) + '</span><strong>' + value + '</strong><span>' + label + '</span></div>').join('') +
-    '</div><section class="panel panel-body activity"><h2>Last seven days</h2><div class="week">' + week.map(day => {
+    '</div>';
+  const activity = '<section class="panel panel-body activity"><h2>Last seven days</h2><div class="week">' + week.map(day => {
       const date = new Date(day + 'T12:00:00');
       return '<div class="weekday"><span>' + date.toLocaleDateString('en', { weekday: 'short' }) +
         '</span><span class="day-mark' + (progress.days[day] ? ' practiced' : '') + '" aria-label="' + (progress.days[day] ? 'Practice completed' : 'No completed practice') +
         '">' + (progress.days[day] ? icon('check', 19) : date.getDate()) + '</span></div>';
-    }).join('') + '</div><p class="muted">Finish a lesson, review, travel session or daily challenge to mark a practice day.</p></section>' +
-    '<section class="course-section"><div class="section-heading"><h2>Achievements</h2><span>' + achievements.filter(item => item.earned(progress)).length +
-    ' of ' + achievements.length + ' earned</span></div><div class="achievement-grid">' + achievements.map(item => {
-      const earned = item.earned(progress);
-      return '<article class="panel achievement"><span class="tile-icon ' + (earned ? 'yellow' : 'neutral') + '">' + icon(item.icon) +
-        '</span><div><h3>' + item.title + '</h3><p>' + item.description + '</p><small>' + (earned ? 'Earned' : 'Locked') + '</small></div></article>';
-    }).join('') + '</div></section>';
+    }).join('') + '</div><p class="muted">Finish a quiz or practice session to mark a practice day.</p></section>';
+  const badges = () => pagedList(achievements, item => {
+    const earned = item.earned(progress);
+    return '<article class="panel achievement"><span class="tile-icon ' + (earned ? 'yellow' : 'neutral') + '">' + icon(item.icon) +
+      '</span><div class="achievement-copy"><div><h3>' + item.title + '</h3><small>' +
+      (earned ? 'Earned' : 'Locked') + '</small></div><p>' + item.description + '</p></div></article>';
+  }, 'Achievement');
+  return '<div class="narrow list-view">' + heading('Your progress', 'Track your practice and achievements.') +
+    tabs('Progress views', 'progress', progressTab, [['stats', 'Stats'], ['activity', 'Activity'], ['badges', 'Badges']]) +
+    (progressTab === 'stats' ? summary : progressTab === 'activity' ? activity : badges()) +
+    (progressTab === 'stats' ? '<a class="text-link" href="#about">About &amp; map credits</a>' : '') + '</div>';
 }
 
 function startSession(id) {
@@ -270,41 +294,44 @@ function renderPractice(active) {
   const onMap = ['country', 'continent', 'ocean'].includes(question.kind);
   const markers = options.map(name => collections[question.kind].find(place => place.name === name));
   const mapQuestion = onMap && Boolean(atlas) && !active.textClues;
+  const showQuestion = !active.hintVisible || Boolean(active.response);
   const answered = Boolean(active.response);
   const percent = Math.floor(active.index / active.keys.length * 100);
-  return '<div class="narrow practice"><a class="back-link" href="' + active.home + '">' + icon('back', 18) + ' Leave practice</a>' +
+  return '<div class="narrow practice"><div class="practice-toolbar"><a class="back-link" href="' + active.home + '">' + icon('back', 18) + ' Exit quiz</a>' +
     '<div class="practice-meta"><strong>' + active.title + '</strong><span>Question ' + (active.index + 1) + ' of ' + active.keys.length +
-    '</span></div><div class="progress-track" role="progressbar" aria-label="Questions answered" aria-valuenow="' + percent +
+    '</span></div></div><div class="progress-track" role="progressbar" aria-label="Questions answered" aria-valuenow="' + percent +
     '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + percent + '%"></span></div>' +
     '<section class="panel quiz-card"><div class="panel-body"><h1 id="question-title" tabindex="-1">' + (onMap && !mapQuestion ? 'Which description fits ' + question.place.name + '?' : answerPrompt(question)) + '</h1>' +
-    (mapQuestion ? '<p>Choose a numbered marker or tap its number below.</p>' : '') +
-    (onMap && atlas && !answered ? '<button class="hint-button map-mode" type="button" data-map-mode>' +
-      (active.textClues ? 'Use the map' : 'Use text clues') + '</button>' : '') + '</div>' +
-    (mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
+    '</div>' +
+    (showQuestion && mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
       mode: answered ? 'quiz-answered' : 'quiz', active: answered && question.kind === 'country' ? question.place.id : '', markers,
-    }) + '</div>' : question.kind === 'flag' ? '<div class="quiz-flag">' +
+    }) + '</div>' : showQuestion && question.kind === 'flag' ? '<div class="quiz-flag">' +
       flagImage(question.place, question.place.flagHint, 'quiz-flag-image') + '</div>' : '') +
-    '<div class="panel-body"><div class="choices' + (mapQuestion ? ' map-choices' : '') + '">' + options.map((option, index) => {
-      const result = answered ? option === question.answer ? ' is-correct' : option === active.response.answer ? ' is-incorrect' : '' : '';
-      return '<button type="button" class="choice' + result + '" data-answer="' + escape(option) + '"' +
-        (answered ? ' disabled' : '') + '>' + escape(mapQuestion ? 'Marker ' + (index + 1) : onMap ? markers[index].hint : option) +
-        (result === ' is-correct' ? icon('check', 18) : '') + '</button>';
-    }).join('') + '</div>' +
+    '<div class="panel-body">' + (answered || !showQuestion ? '' : '<div class="choices' + (mapQuestion ? ' map-choices' : '') + '">' +
+      options.map((option, index) => '<button type="button" class="choice" data-answer="' + escape(option) + '"' +
+        (mapQuestion ? ' aria-label="Marker ' + (index + 1) + '"' : '') + '>' +
+        escape(mapQuestion ? String(index + 1) : onMap ? markers[index].hint : option) + '</button>').join('') + '</div>') +
     (answered ? '<div class="feedback ' + (active.response.correct ? 'good' : 'miss') + '" id="answer-feedback" tabindex="-1"><strong>' +
       (active.response.correct ? 'Correct!' : 'The answer is ' + escape(question.answer) + '.') + '</strong><p>' +
       (question.kind === 'capital' ? question.place.capitalFact : question.kind === 'flag' ? question.place.flagHint :
         question.place.fact ?? question.place.hint) + '</p></div><div class="action-row"><button type="button" class="button primary push" data-next>' +
         (active.index + 1 === active.keys.length ? 'See results' : 'Continue') + icon('arrow', 18) + '</button></div>' :
-      '<button class="hint-button" type="button" data-hint aria-expanded="' + Boolean(active.hinted) + '">' + icon('bulb', 18) +
-      (active.hinted ? 'Hint shown' : 'Show a hint') + '</button>' + (active.hinted ? '<p class="hint-copy" role="status">' + questionHint(question) + '</p>' : '')) +
+      '<div class="quiz-tools"><button class="hint-button" type="button" data-hint aria-expanded="' + Boolean(active.hintVisible) +
+      '">' + icon('bulb', 18) + (active.hintVisible ? 'Hide hint' : 'Show a hint') + '</button>' +
+      (onMap && atlas ? '<button class="hint-button map-mode" type="button" data-map-mode>' +
+        (active.textClues ? 'Use the map' : 'Use text clues') + '</button>' : '') + '</div>' +
+      (active.hintVisible ? '<p class="hint-copy" role="status">' + questionHint(question) + '</p>' : '')) +
     '</div></section></div>';
 }
 
 function renderAbout() {
-  return '<div class="narrow">' + heading('About this app', 'Geography practice at your own pace.', ['Learning path', '#learn']) +
-    '<section class="panel panel-body"><h2>Map and data credits</h2><p>The Equal Earth world map uses public-domain Natural Earth boundaries at 1:110 million scale (version 5.1.2). The low-resolution map generalizes borders and coastlines, omits some small islands, and may differ from other sources on disputed areas.</p>' +
-    '<p><a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth terms of use</a> · <a href="https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2">Natural Earth source data</a> · <a href="https://github.com/lipis/flag-icons/tree/v7.6.0">flag-icons (MIT)</a></p>' +
-    '<h2>Progress storage</h2><p>Your answers and progress are stored in this browser. Clearing site data removes them. There is no account or server-side tracking.</p></section></div>';
+  return '<div class="narrow">' + heading('About this app', 'Geography practice at your own pace.', ['Progress', '#progress']) +
+    tabs('About topics', 'about', aboutTab, [['data', 'Map & flags'], ['storage', 'Progress storage']]) +
+    '<section class="panel panel-body">' + (aboutTab === 'data' ?
+      '<h2>Data sources</h2><p>The Equal Earth map shows generalized coastlines and borders. Some small islands are omitted.</p>' +
+      '<p><a href="https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2">Natural Earth (public domain)</a> · ' +
+      '<a href="https://github.com/lipis/flag-icons/tree/v7.6.0">flag-icons (MIT)</a></p>' :
+      '<h2>Progress storage</h2><p>Your progress stays in this browser. Clearing site data removes it.</p>') + '</section></div>';
 }
 
 function currentRoute() {
@@ -357,6 +384,7 @@ function nextQuestion() {
   session.index++;
   session.response = null;
   session.hinted = false;
+  session.hintVisible = false;
   if (session.index === session.keys.length) {
     session.done = true;
     const day = localDay();
@@ -386,8 +414,9 @@ main.addEventListener('click', event => {
     render();
     main.querySelector('[data-map-mode]').focus();
   }
-  else if (target.hasAttribute('data-hint') && !session.hinted) {
+  else if (target.hasAttribute('data-hint')) {
     session.hinted = true;
+    session.hintVisible = !session.hintVisible;
     render();
     main.querySelector('[data-hint]').focus();
   } else if (target.matches('[data-zoom]')) {
@@ -402,13 +431,27 @@ main.addEventListener('click', event => {
     studyIndex = Number(target.dataset.study);
     mapZoom = false;
     render();
-    main.querySelector('[aria-current="true"]').focus();
-  } else if (target.matches('[data-map-tab]')) {
-    mapTab = target.dataset.mapTab;
-    mapSelection = '';
-    mapZoom = false;
+    main.querySelector('#study-place').focus();
+  } else if (target.matches('[data-page]')) {
+    listPage = Number(target.dataset.page);
     render();
-    main.querySelector('[aria-pressed="true"]').focus();
+    main.querySelector('#list-position').focus();
+  } else if (target.matches('[data-tab]')) {
+    const { tab, value } = target.dataset;
+    if (tab === 'learn') learnTab = value;
+    if (tab === 'progress') progressTab = value;
+    if (tab === 'place') placeTab = value;
+    if (tab === 'fact') factTab = value;
+    if (tab === 'about') aboutTab = value;
+    if (tab === 'map') {
+      factTab = 'capital';
+      mapTab = value;
+      mapSelection = '';
+      mapZoom = false;
+    }
+    listPage = 0;
+    render();
+    main.querySelector('[data-tab="' + tab + '"][aria-pressed="true"]').focus();
   } else if (target.matches('[data-country]')) {
     mapSelection = target.dataset.country;
     mapZoom = false;
@@ -428,6 +471,8 @@ main.addEventListener('change', event => {
   if (event.target.id === 'destination') {
     progress.selected = event.target.value || null;
     persist();
+  } else if (event.target.id === 'study-place') {
+    studyIndex = Number(event.target.value);
   } else if (event.target.id === 'place-select') {
     mapSelection = event.target.value;
   } else {
@@ -444,6 +489,9 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 
 window.addEventListener('hashchange', () => {
+  factTab = 'capital';
+  listPage = 0;
+  placeTab = currentRoute()[0] === 'lesson' ? 'details' : 'map';
   session = null;
   studyIndex = 0;
   mapZoom = false;
