@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { capitalDistractors, continents, countries, lessons, oceans } from '../geography.js';
+import { capitalCoordinates, capitalDistractors, continents, countries, lessons, oceans } from '../geography.js';
 import {
   achievements, blankProgress, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
@@ -29,8 +29,16 @@ test('all lessons reference valid questions with four distinct answers', () => {
 test('each curriculum country has a Natural Earth geometry and a local flag', () => {
   const atlas = JSON.parse(readFileSync(new URL('../data/map.json', import.meta.url)));
   assert.equal(atlas.countries.length, 242);
+  assert.equal(countries.length, 195);
+  assert.equal(new Set(countries.map(country => country.id)).size, 195);
+  const countriesInLessons = new Set(lessons.filter(lesson => lesson.groupRegion).flatMap(lesson => lesson.ids));
+  assert.equal(countriesInLessons.size, 195);
+  assert.ok(countries.every(country => countriesInLessons.has(country.id)));
+  assert.ok(lessons.filter(lesson => lesson.groupRegion).every(lesson => lesson.ids.length <= 5));
   assert.equal(new Set(atlas.countries.map(([code]) => code)).size, 242);
   for (const country of countries) {
+    assert.ok(capitalCoordinates[country.id].every(Number.isFinite));
+    assert.ok(questions['country:' + country.id] && questions['flag:' + country.id]);
     assert.ok(atlas.countries.some(([code, shape]) => code === country.id && shape.startsWith('M')), country.id);
     assert.match(readFileSync(new URL('../data/flags/' + country.id.toLowerCase() + '.svg', import.meta.url), 'utf8'), /<svg/);
   }
@@ -104,7 +112,9 @@ test('quick sessions use three distinct countries and rotate through the curricu
   assert.deepEqual(quickKeys(countries.length), quickKeys(0));
   for (let completed = 0; completed < countries.length; completed++) {
     const keys = quickKeys(completed);
-    assert.deepEqual(keys.map(key => questions[key].kind), ['country', 'capital', 'flag']);
+    const [, middle] = keys.map(key => questions[key]);
+    assert.deepEqual(keys.map(key => questions[key].kind),
+      ['country', questions['capital:' + middle.place.id] ? 'capital' : 'flag', 'flag']);
     assert.equal(new Set(keys.map(key => questions[key].place.id)).size, 3);
   }
   assert.equal(readProgress({ getItem: () => '{"version":1,"xp":120}' }).quickCompleted, 0);
@@ -125,6 +135,10 @@ test('map zoom keeps its anchor and clamps the view to the world bounds', () => 
 test('capital choices stay in the same country from warm-up through the last question', () => {
   for (const country of countries) {
     const question = questions['capital:' + country.id];
+    if (!question) {
+      assert.ok(['MC', 'SG', 'VA'].includes(country.id));
+      continue;
+    }
     assert.equal(new Set(capitalDistractors[country.id]).size, 4);
     for (const turn of [0, 6]) {
       const options = optionsFor(question, turn, 7);

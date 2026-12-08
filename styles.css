@@ -607,3 +607,15 @@ body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; m
 .travel-atlas-summary { display: block; padding: 9px 12px; }
 .travel-atlas-summary h2 { font-size: clamp(1.2rem, 5vw, 1.65rem); }
 .travel-atlas-summary p { margin: 3px 0 0; font-size: .85rem; }
+
+.country-lesson-filter { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 9px; margin-bottom: 7px; }
+.country-lesson-filter label { font-weight: 750; }
+.list-view .segmented button { padding-inline: clamp(6px, 2vw, 12px); }
+.list-view .segmented { flex-wrap: nowrap; }
+.list-view .segmented button { flex: 1; min-width: 0; }
+@media (max-width: 365px) {
+  .list-view .segmented button { gap: 3px; padding-inline: 4px; font-size: .86rem; }
+}
+@media (max-height: 490px) and (min-width: 580px) {
+  #country-lesson-list .lesson-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

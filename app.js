@@ -1,8 +1,8 @@
-import { capitalCoordinates, continents, countries, lessons, oceans } from './geography.js?v=map-feedback';
+import { capitalCoordinates, continents, countries, countryRegions, lessons, oceans } from './geography.js?v=world-195';
 import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
-} from './learning.js?v=travel-tap';
+} from './learning.js?v=world-195';
 import { escape, icon, project, worldMap } from './visuals.js?v=travel-tap';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=travel-tap';
 
@@ -48,7 +48,7 @@ function lessonCard(lesson) {
   const count = lesson.ids.length;
   const complete = progress.lessons[lesson.id];
   return '<a class="lesson-card" href="#lesson/' + lesson.id + '"><span class="tile-icon ' + lesson.color + '">' + icon(lesson.icon, 28) +
-    '</span><span class="lesson-description"><strong>' + lesson.title + '</strong><span>' + lesson.subtitle +
+    '</span><span class="lesson-description"><strong>' + escape(lesson.title) + '</strong><span>' + escape(lesson.subtitle) +
     '</span></span><span class="lesson-meta">' + (complete ? '<span class="completed">' + icon('check', 17) + ' Done</span>' :
       '<span>' + count + (lesson.kind === 'ocean' || lesson.kind === 'continent' ? ' places' : ' countries') + '</span>') +
     icon('chevron', 17) + '</span></a>';
@@ -60,8 +60,7 @@ function tabs(label, action, selected, options) {
     (selected === id) + '">' + name + '</button>').join('') + '</div>';
 }
 
-function pagedList(items, renderItem, label) {
-  const size = 3;
+function pagedList(items, renderItem, label, size = 3) {
   const count = Math.ceil(items.length / size);
   const itemsShown = items.slice(listPage * size, (listPage + 1) * size);
   return '<div class="lesson-list">' + itemsShown.map(renderItem).join('') + '</div>' +
@@ -70,6 +69,12 @@ function pagedList(items, renderItem, label) {
       (listPage === 0 ? ' disabled' : '') + '>Previous</button><span tabindex="-1" id="list-position">Page ' +
       (listPage + 1) + ' of ' + count + '</span><button class="button secondary" type="button" data-page="' +
       (listPage + 1) + '"' + (listPage === count - 1 ? ' disabled' : '') + '>Next</button></div>' : '');
+}
+
+let countryRegion = 'AF';
+
+function countryLessonList() {
+  return pagedList(lessons.filter(lesson => lesson.groupRegion === countryRegion), lessonCard, 'Country lesson', 2);
 }
 
 function renderLearn() {
@@ -82,8 +87,12 @@ function renderLearn() {
     (due ? due + ' due for review' : 'Questions due for review will appear here.') + '</p>' +
     (due ? button('Review now', '#practice/review') : '') + '</section></div>';
   return '<div class="narrow list-view">' + heading('Learn the world.', 'Pick a lesson or practice what you’ve learned.') +
-    tabs('Learning topics', 'learn', learnTab, [['basics', 'Basics'], ['regions', 'Regions'], ['practice', 'Practice']]) +
-    (learnTab === 'practice' ? practice : pagedList(learnTab === 'basics' ? lessons.slice(0, 5) : lessons.slice(5), lessonCard, 'Lesson')) + '</div>';
+    tabs('Learning topics', 'learn', learnTab, [['basics', 'Basics'], ['regions', 'Regions'], ['countries', 'Countries'], ['practice', 'Practice']]) +
+    (learnTab === 'practice' ? practice : learnTab === 'countries' ?
+      '<div class="country-lesson-filter"><label for="country-region">Region</label><select id="country-region">' +
+      countryRegions.map(([code, label]) => '<option value="' + code + '"' + (code === countryRegion ? ' selected' : '') +
+        '>' + label + '</option>').join('') + '</select></div><div id="country-lesson-list">' + countryLessonList() + '</div>' :
+      pagedList(learnTab === 'basics' ? lessons.slice(0, 5) : lessons.filter(lesson => lesson.id.startsWith('region-')), lessonCard, 'Lesson')) + '</div>';
 }
 
 function flagImage(place, alt, className = 'flag') {
@@ -91,11 +100,14 @@ function flagImage(place, alt, className = 'flag') {
     '.svg" width="64" height="48" alt="' + escape(alt) + '">';
 }
 
+const capitalContext = new Set(['BJ', 'CI', 'MC', 'NL', 'SG', 'VA', 'ZA']);
+const hasCapitalContext = place => capitalContext.has(place.id) || Boolean(place.capitalQuestion);
+
 function placeDetails(place, kind) {
   if (kind === 'continent' || kind === 'ocean') return '<p>' + place.fact + '</p>';
   const region = place.region === 'OC' ? 'Oceania' : continents.find(item => item.id === place.region).name;
   const facts = {
-    capital: place.id === 'ZA' ? 'Pretoria (executive), Cape Town (legislative), Bloemfontein (traditionally judicial).' : place.capital,
+    capital: hasCapitalContext(place) ? place.capitalFact : place.capital,
     location: place.hint,
     flag: place.flagHint,
   };
@@ -222,12 +234,13 @@ function travelTray(place) {
   }
   return '<section class="travel-tray panel" aria-label="Destination overview">' +
     '<div class="travel-summary">' + flagImage(place, 'Flag of ' + place.name) + '<div><h2>' + escape(place.name) +
-    '</h2><p>' + (place.id === 'ZA' ? 'Executive capital' : 'Capital') + ' · ' + escape(place.capital) + '</p></div>' +
+    '</h2><p>' + (({ ZA: 'Executive capital', NR: 'Seat of government', PS: 'Administrative seat', MC: 'City-state', SG: 'City-state', VA: 'City-state' })[place.id] ?? 'Capital') + ' · ' + escape(place.capital) + '</p></div>' +
     '<button class="button secondary" type="button" data-travel-details aria-expanded="' + travelDetails +
     '" aria-controls="travel-facts">' + (travelDetails ? 'Close details' : 'Details') + '</button></div>' +
     '<div id="travel-facts" class="travel-facts"' + (travelDetails ? '' : ' hidden') + '>' +
     '<p><strong>Location</strong> ' + escape(place.hint) + '</p><p><strong>Flag</strong> ' + escape(place.flagHint) + '</p>' +
-    (place.id === 'ZA' ? '<p class="travel-capitals">' + escape(place.capitalFact) + '</p>' : '') + '</div>' +
+    (hasCapitalContext(place) ?
+      '<p class="travel-capitals">' + escape(place.capitalFact) + '</p>' : '') + '</div>' +
     button('Practice ' + escape(place.name), '#practice/travel-' + place.id) + '</section>';
 }
 
@@ -299,7 +312,7 @@ function startSession(id) {
     home = '#lesson/' + lesson.id;
   } else if (destination) {
     title = 'Travel practice · ' + destination.name;
-    keys = ['country', 'capital', 'flag'].map(kind => kind + ':' + destination.id);
+    keys = ['country', 'capital', 'flag'].map(kind => kind + ':' + destination.id).filter(key => questions[key]);
     home = '#travel';
   } else if (id === 'daily') {
     title = 'Daily challenge';
@@ -315,6 +328,7 @@ function startSession(id) {
 
 function answerPrompt(question) {
   if (question.kind === 'capital') {
+    if (question.place.capitalQuestion) return question.place.capitalQuestion;
     return question.place.id === 'ZA' ? 'What is the executive capital of South Africa?' : 'What is the capital of ' + question.place.name + '?';
   }
   if (question.kind === 'flag') return 'Which country uses this flag?';
@@ -460,9 +474,9 @@ function renderAbout() {
   return '<div class="narrow">' + heading('About this app', 'Geography practice at your own pace.', ['Progress', '#progress']) +
     tabs('About topics', 'about', aboutTab, [['data', 'Map & flags'], ['storage', 'Progress storage']]) +
     '<section class="panel panel-body">' + (aboutTab === 'data' ?
-      '<h2>Data sources</h2><p>The Equal Earth map shows generalized coastlines and borders. Some small islands are omitted.</p>' +
+      '<h2>Data sources</h2><p>The curriculum covers 195 countries. Map boundaries are generalized.</p>' +
       '<p><a href="https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2">Natural Earth (public domain)</a> · ' +
-      '<a href="https://github.com/lipis/flag-icons/tree/v7.6.0">flag-icons (MIT)</a></p>' :
+      '<a href="https://github.com/lipis/flag-icons/tree/v7.6.0">flag-icons (MIT)</a> · <a href="./data/COUNTRY-DATA.md">Country data credits</a></p>' :
       '<h2>Progress storage</h2><p>Your progress stays in this browser. Clearing site data removes it.</p>') + '</section></div>';
 }
 
@@ -640,6 +654,12 @@ main.addEventListener('keydown', event => {
 });
 
 main.addEventListener('change', event => {
+  if (event.target.id === 'country-region') {
+    countryRegion = event.target.value;
+    listPage = 0;
+    main.querySelector('#country-lesson-list').innerHTML = countryLessonList();
+    return;
+  }
   if (event.target.id === 'destination') {
     progress.selected = event.target.value || null;
     travelDetails = false;

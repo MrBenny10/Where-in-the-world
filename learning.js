@@ -1,9 +1,9 @@
-import { capitalDistractors, continents, countries, lessons, oceans } from './geography.js?v=quiz-play';
+import { capitalDistractors, continents, countries, lessons, oceans } from './geography.js?v=world-195';
 
 const STORAGE_KEY = 'where-in-the-world.v1';
 export const collections = { continent: continents, ocean: oceans, country: countries, capital: countries, flag: countries };
 export const questions = Object.fromEntries(Object.entries(collections).flatMap(([kind, places]) =>
-  places.map(place => {
+  places.filter(place => kind !== 'capital' || capitalDistractors[place.id].length > 0).map(place => {
     const key = kind + ':' + place.id;
     return [key, { key, kind, place, answer: kind === 'capital' ? place.capital : place.name }];
   })
@@ -84,13 +84,18 @@ export function reviewKeys(progress, today = localDay()) {
 
 export function lessonKeys(lesson) {
   return lesson.ids.flatMap(id => (lesson.kind === 'region' ? ['country', 'capital', 'flag'] : [lesson.kind])
-    .map(kind => kind + ':' + id));
+    .map(kind => kind + ':' + id)).filter(key => questions[key]);
 }
 
 export function quickKeys(completed) {
   const kinds = ['country', 'capital', 'flag'];
-  const offset = (completed % countries.length) * kinds.length;
-  return kinds.map((kind, index) => kind + ':' + countries[(offset + index) % countries.length].id);
+  const cycle = completed % countries.length;
+  const offset = cycle * kinds.length + Math.floor(cycle / Math.ceil(countries.length / kinds.length));
+  return kinds.map((kind, index) => {
+    const id = countries[(offset + index) % countries.length].id;
+    const key = kind + ':' + id;
+    return questions[key] ? key : 'flag:' + id;
+  });
 }
 
 export function dailyKeys(progress, day = localDay()) {
@@ -129,14 +134,14 @@ export function optionsFor(question, turn, total = 1) {
   let choices;
   if (kind === 'capital') {
     const cities = capitalDistractors[place.id];
-    choices = challenging ? cities.slice(0, 3) : cities.slice(1, 4);
+    choices = cities.length === 4 && !challenging ? cities.slice(1) : cities.slice(0, 3);
   } else {
     const pool = collections[kind].filter(item => item.id !== place.id);
     if (challenging) pool.sort((a, b) => distance(a, place) - distance(b, place));
     const start = challenging ? 0 : turn * 5;
     choices = Array.from({ length: 3 }, (_, index) => pool[(start + index) % pool.length].name);
   }
-  choices.splice((turn + place.id.charCodeAt(0)) % 4, 0, answer);
+  choices.splice((turn + place.id.charCodeAt(0)) % (choices.length + 1), 0, answer);
   return choices;
 }
 

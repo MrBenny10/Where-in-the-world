@@ -1,3 +1,5 @@
+import { additionalCountries } from './data/country-curriculum.js?v=world-195';
+
 export const continents = [
   ['NA', 'North America', -104, 45, 'Look north of the narrow land bridge at Panama.', 'North America includes Canada, the United States, Mexico, Central America and the Caribbean.'],
   ['SA', 'South America', -61, -14, 'Look for the tapering landmass south of Panama.', 'Most of South America lies south of the equator. The Andes run along its western side.'],
@@ -17,7 +19,7 @@ export const oceans = [
 ].map(([id, lon, lat, hint, fact]) => ({ id, name: id + ' Ocean', lon, lat, hint, fact }));
 
 // Country marker coordinates are approximate points inside each country.
-export const countries = [
+const beginnerCountries = [
   ['CA','Canada','Ottawa','NA',-106,57,'North of the United States.','A red maple leaf between two red bands.'],
   ['US','United States','Washington, D.C.','NA',-101,38,'Between Canada and Mexico.','Red and white stripes with white stars on a blue field.'],
   ['MX','Mexico','Mexico City','NA',-102,23,'South of the United States, with coastlines on both the Pacific and the Gulf of Mexico.','Green, white and red vertical bands with an eagle in the center.'],
@@ -57,24 +59,42 @@ export const countries = [
   capitalFact: id === 'ZA' ? 'Pretoria is the executive capital. Cape Town is the legislative capital and Bloemfontein is traditionally described as the judicial capital.' : capital + ' is the capital of ' + name + '.',
 }));
 
+export const countries = [...beginnerCountries, ...additionalCountries];
+
+export const countryRegions = [
+  ['NA', 'North America', 'mint'], ['SA', 'South America', 'peach'],
+  ['EU', 'Europe', 'lilac'], ['AF', 'Africa', 'yellow'],
+  ['AS', 'Asia', 'mint'], ['OC', 'Oceania', 'blue'],
+];
+
+const countryLessons = countryRegions.flatMap(([region, name, color]) => {
+  const places = countries.filter(place => place.region === region).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  return Array.from({ length: Math.ceil(places.length / 5) }, (_, index) => {
+    const group = places.slice(index * 5, index * 5 + 5);
+    return {
+      id: 'world-' + group[0].id, groupRegion: region, title: name + ' · Set ' + (index + 1),
+      subtitle: group.map(place => place.name).join(', '), kind: 'region', icon: 'map', color,
+      ids: group.map(place => place.id),
+    };
+  });
+});
+
 export const lessons = [
   { id: 'continents', title: 'The seven continents', subtitle: 'Get to know the world’s largest land areas.', kind: 'continent', icon: 'globe', color: 'mint', ids: continents.map(place => place.id) },
   { id: 'oceans', title: 'The five oceans', subtitle: 'Find the waters that connect us.', kind: 'ocean', icon: 'waves', color: 'blue', ids: oceans.map(place => place.id) },
   { id: 'countries', title: 'Countries of the world', subtitle: 'Spot familiar countries on the map.', kind: 'country', icon: 'map', color: 'peach', ids: ['CA','MX','BR','FR','EG','IN','JP','AU'] },
   { id: 'capitals', title: 'Capital cities', subtitle: 'Match countries with their capitals.', kind: 'capital', icon: 'pin', color: 'lilac', ids: ['US','BR','GB','IT','KE','CN','NZ','AU'] },
   { id: 'flags', title: 'Flags around the world', subtitle: 'Recognize colors, symbols and patterns.', kind: 'flag', icon: 'flag', color: 'yellow', ids: ['CA','US','BR','FR','JP','IN','MA','GR'] },
-  ...[
-    ['NA', 'North America', 'mint'], ['SA', 'South America', 'peach'],
-    ['EU', 'Europe', 'lilac'], ['AF', 'Africa', 'yellow'],
-    ['AS', 'Asia', 'mint'], ['OC', 'Oceania', 'blue'],
-  ].map(([region, title, color]) => ({
+  ...countryRegions.map(([region, title, color]) => ({
     id: 'region-' + region, title, subtitle: 'Find countries and learn their capitals and flags.',
-    kind: 'region', icon: 'map', color, ids: countries.filter(place => place.region === region).map(place => place.id),
+    kind: 'region', icon: 'map', color, ids: beginnerCountries.filter(place => place.region === region).map(place => place.id),
   })),
+  ...countryLessons,
 ];
 
 // Capital distractors are cities in the same country, including former capitals where appropriate.
 export const capitalDistractors = {
+  ...Object.fromEntries(additionalCountries.map(place => [place.id, place.capitalCities])),
   CA: ['Toronto', 'Vancouver', 'Montréal', 'Québec City'],
   US: ['New York City', 'Los Angeles', 'Chicago', 'Philadelphia'],
   MX: ['Guadalajara', 'Monterrey', 'Puebla', 'Mérida'],
@@ -113,6 +133,7 @@ export const capitalDistractors = {
 
 // Capital points are approximate city-center coordinates in longitude, latitude order.
 export const capitalCoordinates = {
+  ...Object.fromEntries(additionalCountries.map(place => [place.id, place.capitalPoint])),
   CA: [-75.70, 45.42], US: [-77.04, 38.91], MX: [-99.13, 19.43],
   GT: [-90.51, 14.63], CU: [-82.37, 23.11], BR: [-47.88, -15.79],
   AR: [-58.38, -34.60], CL: [-70.67, -33.45], PE: [-77.04, -12.05],
