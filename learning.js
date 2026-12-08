@@ -1,4 +1,4 @@
-import { continents, countries, lessons, oceans } from './geography.js';
+import { capitalDistractors, continents, countries, lessons, oceans } from './geography.js?v=quiz-play';
 
 const STORAGE_KEY = 'where-in-the-world.v1';
 export const collections = { continent: continents, ocean: oceans, country: countries, capital: countries, flag: countries };
@@ -107,11 +107,37 @@ export function repeatMiss(queue, index, repeated) {
   queue.splice(Math.min(index + 3, queue.length), 0, key);
 }
 
-export function optionsFor(question, turn) {
-  const pool = collections[question.kind].filter(place => place.id !== question.place.id);
-  const alternatives = Array.from({ length: 3 }, (_, index) => pool[(turn * 5 + index) % pool.length]);
-  alternatives.splice((turn + question.place.id.charCodeAt(0)) % 4, 0, question.place);
-  return alternatives.map(place => question.kind === 'capital' ? place.capital : place.name);
+const difficulty = { continent: 0, ocean: 1, country: 2, flag: 3, capital: 4 };
+const commonPlaces = new Set(['CA', 'US', 'MX', 'BR', 'GB', 'FR', 'ES', 'IT', 'DE', 'EG', 'IN', 'CN', 'JP', 'AU']);
+
+export function orderQuiz(keys) {
+  const score = key => {
+    const { kind, place } = questions[key];
+    return difficulty[kind] * 3 + (place.region && !commonPlaces.has(place.id) ? 1 : 0);
+  };
+  return [...keys].sort((a, b) => score(a) - score(b));
+}
+
+const distance = (a, b) => {
+  const lon = Math.abs(a.lon - b.lon);
+  return Math.hypot(Math.min(lon, 360 - lon) * Math.cos((a.lat + b.lat) * Math.PI / 360), a.lat - b.lat);
+};
+
+export function optionsFor(question, turn, total = 1) {
+  const { kind, place, answer } = question;
+  const challenging = turn >= (total - 1) / 2;
+  let choices;
+  if (kind === 'capital') {
+    const cities = capitalDistractors[place.id];
+    choices = challenging ? cities.slice(0, 3) : cities.slice(1, 4);
+  } else {
+    const pool = collections[kind].filter(item => item.id !== place.id);
+    if (challenging) pool.sort((a, b) => distance(a, place) - distance(b, place));
+    const start = challenging ? 0 : turn * 5;
+    choices = Array.from({ length: 3 }, (_, index) => pool[(start + index) % pool.length].name);
+  }
+  choices.splice((turn + place.id.charCodeAt(0)) % 4, 0, answer);
+  return choices;
 }
 
 export const achievements = [

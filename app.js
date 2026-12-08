@@ -1,9 +1,9 @@
-import { continents, countries, lessons, oceans } from './geography.js';
+import { continents, countries, lessons, oceans } from './geography.js?v=quiz-play';
 import {
-  achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor,
+  achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
-} from './learning.js';
-import { escape, icon, project, worldMap } from './visuals.js';
+} from './learning.js?v=quiz-play';
+import { escape, icon, project, worldMap } from './visuals.js?v=quiz-play';
 import { connectMap, focusMap, readMapView } from './map-navigation.js';
 
 const main = document.querySelector('#content');
@@ -253,7 +253,7 @@ function startSession(id) {
   } else {
     return null;
   }
-  return { id, day, title, home, lesson, destination, quick, quickNumber, keys, index: 0, repeated: new Set(), attempts: [], correct: 0, xp: 0 };
+  return { id, day, title, home, lesson, destination, quick, quickNumber, keys: orderQuiz(keys), total: keys.length, index: 0, repeated: new Set(), attempts: [], correct: 0, xp: 0 };
 }
 
 function answerPrompt(question) {
@@ -304,6 +304,25 @@ function quizMapView(markers) {
   return focusMap((left + right) / 2, (top + bottom) / 2, zoom);
 }
 
+const continentNames = {
+  Africa: 'Africa', Asia: 'Asia', Europe: 'Europe', Antarctica: 'Antarctica',
+  'North America': 'North America', 'South America': 'South America',
+};
+const ambiguousContinents = new Set(['RU', 'TR', 'KZ', 'EG', 'AZ', 'GE', 'ID', 'FR']);
+
+function mapAreaAnswer(kind) {
+  if (kind === 'country') {
+    const names = new Map(countries.map(place => [place.id, place.name]));
+    return ([code, , label]) => names.get(code) ?? label;
+  }
+  if (kind === 'continent') {
+    return ([code, , , , , , continent]) => {
+      if (code === 'AU' || code === 'PG') return 'Australian continent';
+      if (!ambiguousContinents.has(code)) return continentNames[continent];
+    };
+  }
+}
+
 function renderPractice(active) {
   if (!active.keys.length) {
     const daily = active.id === 'daily';
@@ -319,7 +338,7 @@ function renderPractice(active) {
       button('View progress', '#progress', '', 'secondary') + '</div></section>';
   }
   const question = questions[active.keys[active.index]];
-  const options = optionsFor(question, active.index);
+  const options = optionsFor(question, active.index, active.total);
   const onMap = ['country', 'continent', 'ocean'].includes(question.kind);
   const markers = options.map(name => collections[question.kind].find(place => place.name === name));
   const mapQuestion = onMap && Boolean(atlas) && !active.textClues;
@@ -339,13 +358,14 @@ function renderPractice(active) {
     '<section class="panel quiz-card"><div class="panel-body question-heading"><h1 id="question-title" tabindex="-1">' + prompt + '</h1></div>' +
     (showQuestion && mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
       mode: answered ? 'quiz-answered' : 'quiz', active: answered && question.kind === 'country' ? question.place.id : '', markers,
+      areaAnswer: answered ? undefined : mapAreaAnswer(question.kind), correctAnswer: answered ? question.answer : '',
       view: active.quick ? quizMapView(markers) : undefined,
     }) + '</div>' : showQuestion && question.kind === 'flag' ? '<div class="quiz-flag">' +
       flagImage(question.place, question.place.flagHint, 'quiz-flag-image') + '</div>' : '') +
-    '<div class="panel-body">' + (answered || !showQuestion ? '' : '<div class="choices' + (mapQuestion ? ' map-choices' : '') + '">' +
-      options.map((option, index) => '<button type="button" class="choice" data-answer="' + escape(option) + '"' +
-        (mapQuestion ? ' aria-label="Marker ' + (index + 1) + '"' : '') + '>' +
-        escape(mapQuestion ? String(index + 1) : onMap ? markers[index].hint : option) + '</button>').join('') + '</div>') +
+    '<div class="panel-body">' + (answered || !showQuestion ? '' : mapQuestion ?
+      '<p class="map-instruction">' + (question.kind === 'ocean' ? 'Tap a marker on the water.' : 'Tap a place on the map.') + '</p>' :
+      '<div class="choices">' + options.map((option, index) => '<button type="button" class="choice" data-answer="' +
+        escape(option) + '">' + escape(onMap ? markers[index].hint : option) + '</button>').join('') + '</div>') +
     (answered ? '<div class="feedback ' + (active.response.correct ? 'good' : 'miss') + '" id="answer-feedback" tabindex="-1"><strong>' +
       (active.response.correct ? 'Correct!' : 'The answer is ' + escape(question.answer) + '.') + '</strong><p>' +
       (question.kind === 'capital' ? question.place.capitalFact : question.kind === 'flag' ? question.place.flagHint :
@@ -374,7 +394,7 @@ function currentRoute() {
   return [page || 'quick', id];
 }
 
-function render() {
+function render(transition = '') {
   const [page, id] = currentRoute();
   const current = page === 'practice' && id?.startsWith('quick-') ? 'quick' :
     page === 'lesson' || page === 'practice' ? 'learn' : page;
@@ -393,15 +413,16 @@ function render() {
     const pages = { quick: renderQuick, learn: renderLearn, explore: renderExplore, travel: renderTravel, progress: renderProgress, about: renderAbout };
     if (Object.hasOwn(pages, page)) view = pages[page]();
   }
+  main.dataset.transition = transition;
   main.innerHTML = (!canSave ? '<p class="storage-notice" role="status">Progress will last until you close or reload this page. Browser storage is unavailable.</p>' : '') +
     (view ?? '<div class="narrow">' + heading('Page not found', 'There’s more to explore on the learning path.', ['Learning path', '#learn']) + '</div>');
   connectMap(main);
 }
 
-function grade(answer) {
+function grade(answer, fromMapArea = false) {
   if (currentRoute()[0] !== 'practice' || !session || session.done || session.response) return;
   const question = questions[session.keys[session.index]];
-  if (!question || !optionsFor(question, session.index).includes(answer)) return;
+  if (!question || (!fromMapArea && !optionsFor(question, session.index, session.total).includes(answer))) return;
   const correct = answer === question.answer;
   const before = progress.xp;
   recordAnswer(progress, question.key, correct, session.hinted);
@@ -411,7 +432,7 @@ function grade(answer) {
   if (session.quick) session.attempts.push({ key: question.key, answer });
   if (!correct) repeatMiss(session.keys, session.index, session.repeated);
   persist();
-  render();
+  render('feedback');
   document.querySelector('#answer-feedback').focus();
 }
 
@@ -431,7 +452,7 @@ function nextQuestion() {
     if (session.id === 'daily') progress.daily[session.day] = true;
     persist();
   }
-  render();
+  render(session.done ? 'result' : 'card');
   if (session.done) {
     main.focus();
     window.scrollTo(0, 0);
@@ -441,9 +462,10 @@ function nextQuestion() {
 }
 
 main.addEventListener('click', event => {
-  const target = event.target.closest('button, [data-answer], [data-country]');
+  const target = event.target.closest('button, [data-answer], [data-country], [data-map-answer]');
   if (!target) return;
   if (target.hasAttribute('data-answer')) grade(target.dataset.answer);
+  else if (target.hasAttribute('data-map-answer')) grade(target.dataset.mapAnswer, true);
   else if (target.hasAttribute('data-next')) nextQuestion();
   else if (target.hasAttribute('data-review') && session?.done && session.quick) {
     const index = target.dataset.review;
@@ -462,7 +484,7 @@ main.addEventListener('click', event => {
     main.querySelector('[data-hint]').focus();
   } else if (target.matches('[data-quick-card]')) {
     studyIndex = Number(target.dataset.quickCard);
-    render();
+    render('card');
     main.querySelector('#quick-card-title').focus();
   } else if (target.matches('[data-study]')) {
     studyIndex = Number(target.dataset.study);
@@ -535,13 +557,13 @@ window.addEventListener('hashchange', () => {
   placeTab = currentRoute()[0] === 'lesson' ? 'details' : 'map';
   session = null;
   studyIndex = 0;
-  render();
+  render('card');
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 });
 
 render();
-fetch('./data/map.json').then(response => {
+fetch('./data/map.json?v=quiz-play').then(response => {
   if (!response.ok) throw new Error('Map unavailable');
   return response.json();
 }).then(data => {

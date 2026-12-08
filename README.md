@@ -4,7 +4,7 @@ A mobile-first geography learning app for adult beginners. Study before practici
 
 ## What you can learn
 
-- Open straight into Quick start. Study three country cards, take a short quiz on the same facts, then continue with the next set. Find the full curriculum under Learn.
+- Open straight into Quick start. Study three country cards, take a short quiz on the same facts, then continue with the next set. Find the full curriculum under Learn. Quiz questions build in difficulty, and capital choices use cities in the same country. Tap land or a marker to answer map questions, or switch to text clues.
 
 - Start with the seven continents and five oceans, then practice countries, capitals and flags. Six regional units cover 34 countries in total.
 - Explore 242 Natural Earth map features through the interactive Equal Earth map or the searchable browser-native place selector. Pinch or use the zoom buttons, drag to pan, and tap the globe to return to the full map. Lesson countries have location notes, capitals, and flags.

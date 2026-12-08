@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { continents, countries, lessons, oceans } from '../geography.js';
+import { capitalDistractors, continents, countries, lessons, oceans } from '../geography.js';
 import {
-  achievements, blankProgress, dailyKeys, lessonKeys, localDay, optionsFor,
+  achievements, blankProgress, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
 } from '../learning.js';
 import { project, worldMap } from '../visuals.js';
@@ -120,4 +120,23 @@ test('map zoom keeps its anchor and clamps the view to the world bounds', () => 
   assert.deepEqual(constrainView(-6, 600, 2), { x: 0, y: 230, zoom: 2 });
   assert.deepEqual(focusMap(0, 0), { x: 0, y: 0, zoom: 3 });
   assert.equal(zoomMap(view, 100, [300, 180]).zoom, 12);
+});
+
+test('capital choices stay in the same country from warm-up through the last question', () => {
+  for (const country of countries) {
+    const question = questions['capital:' + country.id];
+    assert.equal(new Set(capitalDistractors[country.id]).size, 4);
+    for (const turn of [0, 6]) {
+      const options = optionsFor(question, turn, 7);
+      assert.equal(new Set(options).size, 4);
+      assert.ok(options.includes(country.capital));
+      assert.ok(options.every(city => city === country.capital || capitalDistractors[country.id].includes(city)));
+    }
+  }
+});
+
+test('a quiz progresses through map locations, flags, then same-country capital questions', () => {
+  const unordered = ['capital:US', 'flag:MX', 'country:GT', 'country:CA', 'continent:NA'];
+  assert.deepEqual(orderQuiz(unordered), ['continent:NA', 'country:CA', 'country:GT', 'flag:MX', 'capital:US']);
+  assert.equal(unordered[0], 'capital:US');
 });
