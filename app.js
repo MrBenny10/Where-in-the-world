@@ -6,6 +6,8 @@ import {
 import { escape, icon, project, worldMap } from './visuals.js?v=zoom-to-dot';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
+import { celebrate, clearConfetti } from './confetti.js';
+
 const main = document.querySelector('#content');
 const nav = document.querySelector('#nav');
 const headerStats = document.querySelector('#header-stats');
@@ -173,29 +175,42 @@ function renderLesson(lesson) {
       '">Next place</button>' : '') + button('Start quiz', '#practice/' + lesson.id, '', 'secondary') + '</div></div>';
 }
 
-function renderExplore() {
-  const places = mapTab === 'country' ? countries : collections[mapTab];
-  const place = places.find(item => item.id === mapSelection);
+function explorePickerOptions() {
+  const places = mapTab === 'country' && atlas
+    ? atlas.countries.map(([id, , name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
+    : collections[mapTab];
+  return '<option value="">Choose a place</option>' + places.map(item =>
+    '<option value="' + item.id + '"' + (item.id === mapSelection ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('');
+}
+
+function exploreContent() {
+  const place = collections[mapTab].find(item => item.id === mapSelection);
   const known = atlas?.countries.find(([code]) => code === mapSelection);
-  const options = mapTab === 'country' && atlas
-    ? atlas.countries.map(([code, , name]) => ({ id: code, name })).sort((a, b) => a.name.localeCompare(b.name)) : places;
   const point = place ? project(place.lon, place.lat) : known?.slice(3, 5);
   const view = atlasView ?? (point ? focusMap(...point) : undefined);
-  return '<div class="narrow atlas-view">' + heading('Explore the world', 'Pinch to zoom or drag to explore. Tap a country to select it.') +
-    tabs('Map category', 'map', mapTab, [['country','Countries'], ['continent','Continents'], ['ocean','Oceans']]) +
-    '<div class="atlas-toolbar"><div class="atlas-controls"><label for="place-select">Find a place</label>' +
-    '<select id="place-select"><option value="">Choose a place</option>' + options.map(item =>
-      '<option value="' + item.id + '"' + (item.id === mapSelection ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('') +
-    '</select></div>' + tabs('Place view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) + '</div>' +
-    (placeTab === 'map' ? '<section class="panel"><div class="map-frame">' + worldMap(atlas, {
-      mode: mapTab === 'country' ? 'atlas' : 'study', active: mapTab === 'country' ? mapSelection : '',
-      markers: place ? [place] : [], view,
-    }) +
-    '</div></section>' : '<section class="panel panel-body atlas-details" aria-live="polite">' +
+  return placeTab === 'map' ? '<section class="panel"><div class="map-frame">' + worldMap(atlas, {
+    mode: mapTab === 'country' ? 'atlas' : 'study', active: mapTab === 'country' ? mapSelection : '',
+    markers: place ? [place] : [], view,
+  }) + '</div></section>' : '<section class="panel panel-body atlas-details" aria-live="polite">' +
     (place ? (mapTab === 'country' ? placeDetails(place, 'country') : '<h2>' + place.name + '</h2><p>' + place.fact + '</p>') :
       known ? '<h2>' + escape(known[2]) + '</h2><p>Highlighted on the world map.</p>' :
         '<span class="tile-icon mint">' + icon('compass', 28) + '</span><h2>Choose a place</h2><p>See its location and read a short guide for places covered in the lessons.</p>') +
-    '</section>') + '</div>';
+    '</section>';
+}
+
+function updateExplore() {
+  const content = main.querySelector('#explore-content');
+  content.innerHTML = exploreContent();
+  connectMap(content);
+}
+
+function renderExplore() {
+  return '<div class="narrow atlas-view">' + heading('Explore the world', 'Pinch to zoom or drag to explore. Tap a country to select it.') +
+    tabs('Map category', 'map', mapTab, [['country','Countries'], ['continent','Continents'], ['ocean','Oceans']]) +
+    '<div class="atlas-toolbar"><div class="atlas-controls"><label for="place-select">Find a place</label>' +
+    '<select id="place-select">' + explorePickerOptions() + '</select></div>' +
+    tabs('Place view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) + '</div>' +
+    '<div id="explore-content">' + exploreContent() + '</div></div>';
 }
 
 let travelDetails = false;
@@ -511,11 +526,16 @@ function render(transition = '') {
   connectMap(main);
 }
 
-function grade(answer, mapTarget, event) {
+function grade(answer, target, event) {
   if (currentRoute()[0] !== 'practice' || !session || session.done || session.response) return;
   const question = questions[session.keys[session.index]];
+  const mapTarget = target.ownerSVGElement ? target : null;
   if (!question || (!mapTarget?.hasAttribute('data-map-answer') && !optionsFor(question, session.index, session.total).includes(answer))) return;
   const correct = answer === question.answer;
+  const bounds = target.getBoundingClientRect();
+  const pointer = event?.type === 'click' && event.detail > 0;
+  const origin = pointer ? { x: event.clientX, y: event.clientY } :
+    { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
   const before = progress.xp;
   recordAnswer(progress, question.key, correct, session.hinted);
   session.correct += Number(correct);
@@ -524,8 +544,8 @@ function grade(answer, mapTarget, event) {
   let mapView;
   if (mapTarget) {
     const svg = mapTarget.ownerSVGElement;
-    if (event) {
-      const position = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    if (pointer) {
+      const position = new DOMPoint(origin.x, origin.y).matrixTransform(svg.getScreenCTM().inverse());
       point = [position.x, position.y];
     } else {
       const place = collections[question.kind].find(item => item.name === answer);
@@ -542,11 +562,13 @@ function grade(answer, mapTarget, event) {
   if (!correct) repeatMiss(session.keys, session.index, session.repeated);
   persist();
   render('feedback');
-  document.querySelector('#answer-feedback').focus();
+  document.querySelector('#answer-feedback').focus({ preventScroll: true });
+  if (correct) celebrate(origin);
 }
 
 function nextQuestion() {
   if (!session?.response || session.done) return;
+  clearConfetti();
   session.index++;
   session.response = null;
   session.hinted = false;
@@ -565,6 +587,7 @@ function nextQuestion() {
   if (session.done) {
     main.focus();
     window.scrollTo(0, 0);
+    if (session.quick && session.attempts.length === 3 && session.correct === 3) celebrate();
   } else {
     document.querySelector('#question-title').focus();
   }
@@ -573,7 +596,7 @@ function nextQuestion() {
 main.addEventListener('click', event => {
   const target = event.target.closest('button, [data-answer], [data-country], [data-map-answer]');
   if (!target) return;
-  if (target.hasAttribute('data-answer')) grade(target.dataset.answer, target.ownerSVGElement ? target : null, event);
+  if (target.hasAttribute('data-answer')) grade(target.dataset.answer, target, event);
   else if (target.hasAttribute('data-map-answer')) grade(target.dataset.mapAnswer, target, event);
   else if (target.hasAttribute('data-next')) nextQuestion();
   else if (target.hasAttribute('data-travel-details')) {
@@ -641,8 +664,8 @@ main.addEventListener('click', event => {
     }
     mapSelection = target.dataset.country;
     atlasView = view;
-    render();
-    main.querySelector('#place-select').focus({ preventScroll: true });
+    main.querySelector('#place-select').value = mapSelection;
+    updateExplore();
   }
 });
 
@@ -672,6 +695,8 @@ main.addEventListener('change', event => {
   } else if (event.target.id === 'place-select') {
     mapSelection = event.target.value;
     atlasView = undefined;
+    updateExplore();
+    return;
   } else {
     return;
   }
@@ -685,6 +710,7 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 
 window.addEventListener('hashchange', () => {
+  clearConfetti();
   travelDetails = false;
   factTab = 'capital';
   atlasView = undefined;
@@ -703,8 +729,12 @@ fetch('./data/map.json?v=quiz-play').then(response => {
   return response.json();
 }).then(data => {
   atlas = data;
-  if (currentRoute()[0] === 'travel') updateTravelDestination();
-  else render();
+  const [page] = currentRoute();
+  if (page === 'travel') updateTravelDestination();
+  else if (page === 'explore') {
+    if (mapTab === 'country') main.querySelector('#place-select').innerHTML = explorePickerOptions();
+    updateExplore();
+  } else render();
 }).catch(() => {
   // Text clues still allow lessons and practice if the map file fails to load.
 });
