@@ -17,31 +17,40 @@ export function celebrate(origin) {
   document.body.append(layer);
   activeLayer = layer;
 
-  const count = origin ? 16 : 88;
+  const count = origin ? 26 : 145;
   const { width, height } = layer.getBoundingClientRect();
   const animations = Array.from({ length: count }, (_, index) => {
     const piece = document.createElement('span');
-    const size = origin ? range(4, 7) : range(6, 11);
+    const size = origin ? range(8, 13) : range(10, 19);
+    const pieceHeight = size * (index % 3 === 0 ? 1 : .58);
     const x = origin ? origin.x : range(4, width - 4);
-    const y = origin ? origin.y : range(-height * .16, height * .28);
+    const y = origin ? origin.y : range(-height * .18, height * .18);
     const angle = index / count * 2 * Math.PI + range(-.13, .13);
-    const speed = range(23, 74);
-    const dx = origin ? Math.cos(angle) * speed : range(-90, 90);
-    const dy = origin ? Math.sin(angle) * speed : height + 70 - y;
-    const spin = range(-390, 390);
+    const spread = origin ? Math.cos(angle) * range(65, 155) : range(-105, 105);
+    const landingX = Math.max(size, Math.min(width - size, x + spread));
+    const landingY = height - pieceHeight - range(1, origin ? 19 : 27);
+    const lift = origin ? Math.sin(angle) * range(36, 90) - 32 : range(22, 90);
+    const spin = range(-500, 500);
+    const flight = origin ? range(850, 1250) : range(2300, 3100);
+    const rest = origin ? 420 : 1700;
+    const duration = flight + rest + (origin ? 280 : 650);
+    const frame = (dx, dy, rotation, offset, opacity = 1) => ({
+      transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rotation + 'deg)',
+      offset, opacity,
+    });
+    const landing = [landingX - x, landingY - y, spin];
     Object.assign(piece.style, {
-      left: x + 'px', top: y + 'px', width: size + 'px',
-      height: size * (index % 3 === 0 ? 1 : .56) + 'px',
+      left: x + 'px', top: y + 'px', width: size + 'px', height: pieceHeight + 'px',
       borderRadius: index % 3 === 0 ? '50%' : '1px', background: colors[index % colors.length],
     });
     layer.append(piece);
     return piece.animate([
-      { transform: 'translate(-50%, -50%)', opacity: 1 },
-      { transform: 'translate(' + dx * .78 + 'px,' + (origin ? dy * .95 - 8 : dy * .7) +
-        'px) rotate(' + spin * .7 + 'deg)', opacity: 1, offset: .8 },
-      { transform: 'translate(' + dx + 'px,' + (origin ? dy + 15 : dy) + 'px) rotate(' + spin + 'deg)', opacity: 0 },
-    ], { duration: origin ? range(720, 980) : range(1800, 2400), easing: origin ? 'ease-out' : 'ease-in',
-      delay: origin ? 0 : range(0, 340), fill: 'both' });
+      { ...frame(-size / 2, -pieceHeight / 2, 0, 0, origin ? 1 : 0), easing: 'ease-out' },
+      { ...frame(landing[0] * .56, lift, spin * .35, flight * .24 / duration), easing: 'ease-in' },
+      frame(...landing, flight / duration),
+      frame(...landing, (flight + rest) / duration),
+      frame(...landing, 1, 0),
+    ], { duration, delay: origin ? 0 : range(0, 460), fill: 'both' });
   });
   Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
     if (activeLayer === layer) clearConfetti();
