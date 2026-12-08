@@ -131,7 +131,7 @@ function renderQuick() {
     '<div class="action-row quick-actions">' +
     (studyIndex ? '<button class="button secondary" type="button" data-quick-card="' + (studyIndex - 1) + '">' + icon('back', 18) + ' Previous</button>' : '') +
     (last ? button('Start quiz', '#practice/quick-' + progress.quickCompleted, 'arrow', 'primary push') :
-      '<button class="button primary push" type="button" data-quick-card="' + (studyIndex + 1) + '">Next card ' + icon('arrow', 18) + '</button>') +
+      '<button class="button primary push" type="button" data-quick-card="' + (studyIndex + 1) + '">Next ' + icon('arrow', 18) + '</button>') +
     '</div></section>';
 }
 
