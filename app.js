@@ -381,8 +381,7 @@ function render() {
   nav.innerHTML = routes.map(([key, label, glyph]) =>
     '<a href="#' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' + icon(glyph, 19) + '<span>' + label + '</span></a>').join('');
   const days = streak(progress);
-  headerStats.innerHTML = '<a href="#progress" title="View progress">' + days +
-    '<span class="stat-unit">-day streak</span></a>';
+  headerStats.innerHTML = '<a href="#progress" title="View progress">' + days + '-day streak</a>';
   let view;
   if (page === 'lesson') {
     const lesson = lessons.find(item => item.id === id);
