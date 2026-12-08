@@ -34,10 +34,10 @@ export const focusMap = (x, y, zoom = 3, frame = standardFrame) =>
   constrainView(x - frame.width / (2 * zoom), y - frame.height / (2 * zoom), zoom, frame);
 export const mapViewBox = ({ x, y, zoom }, frame = standardFrame) => [x, y, frame.width / zoom, frame.height / zoom].join(' ');
 
-function viewportFrame(svg) {
+function viewportFrame(svg, margin) {
   const { width, height } = svg.getBoundingClientRect();
   const aspect = width / height;
-  return { width: Math.max(WIDTH, HEIGHT * aspect), height: Math.max(HEIGHT, WIDTH / aspect), margin: 200, maxZoom: TRAVEL_MAX_ZOOM };
+  return { width: Math.max(WIDTH, HEIGHT * aspect), height: Math.max(HEIGHT, WIDTH / aspect), margin, maxZoom: TRAVEL_MAX_ZOOM };
 }
 
 export function readMapView(svg) {
@@ -54,12 +54,17 @@ export function connectMap(root, retainedView) {
   const zoomIn = controls.querySelector('[data-map-action="in"]');
   const zoomOut = controls.querySelector('[data-map-action="out"]');
   const fullScreen = frame.classList.contains('travel-map');
-  let dimensions = fullScreen ? viewportFrame(svg) : standardFrame;
+  // Fit the camera to the map element before clamping its edges. A tall card
+  // otherwise crops off islands even when the nominal viewBox contains them.
+  const fitViewport = fullScreen || svg.hasAttribute('data-crop-map');
+  const margin = fullScreen ? 200 : Infinity;
+  let dimensions = fitViewport ? viewportFrame(svg, margin) : standardFrame;
   const resetView = () => constrainView(0, 0, 1, dimensions);
   const initialPoint = svg.querySelector('.map-pin')?.transform.baseVal.getItem(0)?.matrix;
   let view = readMapView(svg);
-  if (fullScreen) {
-    view = retainedView ?? (initialPoint ? focusMap(initialPoint.e, initialPoint.f, clamp(dimensions.height / 128, 3.4, MAX_ZOOM), dimensions) : resetView());
+  if (fitViewport) {
+    const zoom = fullScreen ? clamp(dimensions.height / 128, 3.4, MAX_ZOOM) : view.zoom * dimensions.height / HEIGHT;
+    view = retainedView ?? (initialPoint ? focusMap(initialPoint.e, initialPoint.f, zoom, dimensions) : resetView());
   }
   const pointers = new Map();
   let dragged = false;
@@ -67,7 +72,6 @@ export function connectMap(root, retainedView) {
   function display(next) {
     view = next;
     svg.setAttribute('viewBox', mapViewBox(view, dimensions));
-    if (svg.hasAttribute('data-crop-map')) svg.setAttribute('preserveAspectRatio', view.zoom > 1 ? 'xMidYMid slice' : 'xMidYMid meet');
     svg.style.setProperty('--map-inverse-zoom', 1 / view.zoom);
     svg.dataset.zoom = String(view.zoom);
     const detailZoom = view.zoom * HEIGHT / dimensions.height;
@@ -176,9 +180,9 @@ export function connectMap(root, retainedView) {
   });
 
   display(view);
-  if (fullScreen) {
+  if (fitViewport) {
     mapResizeObserver = new ResizeObserver(() => {
-      const next = viewportFrame(svg);
+      const next = viewportFrame(svg, margin);
       if (next.width === dimensions.width && next.height === dimensions.height) return;
       const [x, y] = center();
       const zoom = clamp(view.zoom * next.height / dimensions.height, 1, TRAVEL_MAX_ZOOM);
