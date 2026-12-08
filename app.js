@@ -307,7 +307,7 @@ function renderQuickResult(active) {
   const takeaway = learned ? '<p class="round-takeaway">You found ' + escape(learned.place.name) + ' on the map.</p>' : '';
   return '<section class="quick-session quick-result"><div class="score-sheet"><h1 id="quick-result-title" tabindex="-1">Quick quiz complete</h1>' +
     '<strong class="round-score">' + active.correct + '/' + active.attempts.length + '</strong><span class="round-score-label">Correct answers</span>' +
-    '<div class="round-totals"><div><strong>' + active.xp + ' XP</strong><span>Earned</span></div><div><strong>' +
+    '<div class="round-totals"><div><strong>' + active.xp + ' XP</strong><span>This round</span></div><div><strong>' +
     days + (days === 1 ? ' day' : ' days') + '</strong><span>Streak</span></div></div></div>' +
     takeaway + button('Next round', '#quick', 'arrow', 'primary round-next') +
     '<button class="hint-button review-link" data-review="open">Review answers</button></section>';
