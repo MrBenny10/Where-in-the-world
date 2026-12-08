@@ -270,28 +270,39 @@ function questionHint(question) {
   return question.place.hint;
 }
 
-function renderQuickResult(active) {
-  if (active.reviewIndex !== undefined) {
-    const index = active.reviewIndex;
-    const attempt = active.attempts[index];
-    const question = questions[attempt.key];
-    return '<section class="quick-session answer-review">' + roundProgress('Review', index, active.attempts.length) +
-      '<h1 id="review-title" tabindex="-1">Review answers</h1><div class="panel panel-body">' +
-      '<h2>' + answerPrompt(question) + '</h2><p class="review-answer"><strong>Correct answer</strong> ' +
-      escape(question.answer) + '</p><p class="review-answer"><strong>Your answer</strong> ' +
-      escape(attempt.answer) + '</p></div><div class="pager">' +
-      '<button class="button secondary" data-review="' + (index - 1) + '"' + (index === 0 ? ' disabled' : '') + '>Previous</button>' +
-      '<button class="hint-button" data-review="back">Back to results</button>' +
-      '<button class="button secondary" data-review="' + (index + 1) + '"' + (index + 1 === active.attempts.length ? ' disabled' : '') +
-      '>Next</button></div></section>';
+function renderQuickReview(attempts) {
+  const firstAttempts = new Map();
+  const correctKeys = new Set();
+  for (const { key, answer } of attempts) {
+    if (!firstAttempts.has(key)) firstAttempts.set(key, answer);
+    if (answer === questions[key].answer) correctKeys.add(key);
   }
+  const rows = [...firstAttempts].map(([key, guess]) => {
+    const { kind, place, answer } = questions[key];
+    const correct = guess === answer;
+    const recovered = !correct && correctKeys.has(key);
+    const status = correct ? 'Correct' : recovered ? 'Correct on retry' : 'Missed';
+    const label = kind === 'capital' ? 'Capital of ' + place.name : kind === 'flag' ? 'Flag' : 'Map location';
+    return '<li class="review-row"><span class="review-topic">' + escape(label) + '</span>' +
+      '<span class="review-status ' + (correct || recovered ? 'review-right' : 'review-missed') + '">' +
+      (correct || recovered ? icon('check', 15) : '') + status + '</span>' +
+      '<strong class="review-correct">' + (correct ? '' : 'Answer: ') + escape(answer) + '</strong>' +
+      (correct ? '' : '<span class="review-guess">You guessed ' + escape(guess) + '</span>') + '</li>';
+  }).join('');
+  return '<section class="quick-session answer-review"><h1 id="review-title" tabindex="-1">Review answers</h1>' +
+    '<ul class="panel review-list">' + rows + '</ul>' +
+    '<button class="button primary review-back" type="button" data-review="back">Back to results</button></section>';
+}
+
+function renderQuickResult(active) {
+  if (active.reviewOpen) return renderQuickReview(active.attempts);
   const days = streak(progress);
   return '<section class="quick-session quick-result"><div class="score-sheet"><h1 id="quick-result-title" tabindex="-1">Quick quiz complete</h1>' +
     '<strong class="round-score">' + active.correct + '/' + active.attempts.length + '</strong><span class="round-score-label">Correct answers</span>' +
     '<div class="round-totals"><div><strong>' + active.xp + ' XP</strong><span>Earned</span></div><div><strong>' +
     days + (days === 1 ? ' day' : ' days') + '</strong><span>Streak</span></div></div></div>' +
     button('Next round', '#quick', 'arrow', 'primary round-next') +
-    '<button class="hint-button review-link" data-review="0">Review answers</button></section>';
+    '<button class="hint-button review-link" data-review="open">Review answers</button></section>';
 }
 
 function quizMapView(markers) {
@@ -468,10 +479,9 @@ main.addEventListener('click', event => {
   else if (target.hasAttribute('data-map-answer')) grade(target.dataset.mapAnswer, true);
   else if (target.hasAttribute('data-next')) nextQuestion();
   else if (target.hasAttribute('data-review') && session?.done && session.quick) {
-    const index = target.dataset.review;
-    session.reviewIndex = index === 'back' ? undefined : Number(index);
+    session.reviewOpen = target.dataset.review === 'open';
     render();
-    main.querySelector(index === 'back' ? '#quick-result-title' : '#review-title').focus();
+    main.querySelector(session.reviewOpen ? '#review-title' : '#quick-result-title').focus();
   } else if (target.hasAttribute('data-map-mode')) {
     session.textClues = !session.textClues;
     render();

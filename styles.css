@@ -430,8 +430,6 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 .round-next { display: flex; margin-top: 10px; }
 .review-link { text-decoration: underline; }
 .answer-review h1 { font: 800 clamp(1.8rem, 6vw, 3rem)/1 var(--display); margin: 8px 0; }
-.review-answer { margin: 7px 0 0; }
-.review-answer strong { display: block; color: var(--deep); }
 @media (max-width: 365px) {
   .masthead { gap: 5px; }
   .site-header .brand { font-size: 1.18rem; }
@@ -446,8 +444,6 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
   .quick-training .quick-card { align-items: start; gap: 10px; }
   .quick-result { max-width: 420px; }
 }
-.answer-review .review-answer { margin-top: 5px; }
-.answer-review .pager .hint-button { margin: 0; }
 @media (min-height: 590px) {
   .quick-training .map-frame .world-map {
     height: clamp(175px, calc(100dvh - 450px), 275px);
@@ -464,7 +460,6 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
   .site-header .brand img { width: 20px; height: 20px; }
   .masthead .tabs a { font-size: .73rem; }
   .round-score { font-size: 4rem; }
-  .answer-review .pager { margin-top: 4px; }
 }
 @media (min-width: 760px) and (max-width: 1023px) and (min-height: 491px) {
   .study-card .map-frame .world-map { max-height: clamp(75px, calc(100dvh - 510px), 210px); }
@@ -513,3 +508,15 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
     to { transform: scale(var(--map-inverse-zoom, 1)); }
   }
 }
+
+.review-list { margin: 0; padding: 0; list-style: none; }
+.review-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 9px 12px; }
+.review-row + .review-row { border-top: 1px solid var(--border); }
+.review-topic, .review-status, .review-guess { font-size: .8rem; line-height: 1.25; }
+.review-topic, .review-guess { color: var(--muted); }
+.review-status { display: inline-flex; align-items: center; gap: 3px; font-weight: 750; }
+.review-right { color: var(--green); }
+.review-missed { color: #903f28; }
+.review-correct, .review-guess { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.review-correct { font-size: 1rem; line-height: 1.2; }
+.review-back { width: 100%; margin-top: 8px; }
