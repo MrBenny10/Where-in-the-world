@@ -3,8 +3,8 @@ import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
 } from './learning.js?v=quiz-play';
-import { escape, icon, project, worldMap } from './visuals.js?v=map-feedback';
-import { connectMap, focusMap, readMapView } from './map-navigation.js';
+import { escape, icon, project, worldMap } from './visuals.js?v=travel-map';
+import { connectMap, focusMap, readMapView } from './map-navigation.js?v=travel-map';
 
 const main = document.querySelector('#content');
 const nav = document.querySelector('#nav');
@@ -186,36 +186,40 @@ function renderExplore() {
     '</section>') + '</div>';
 }
 
-function travelTabs(place) {
-  return place ? tabs('Destination view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) : '';
+let travelDetails = false;
+
+function travelMap(place) {
+  return worldMap(atlas, place ? { active: place.id, markers: [place], showLabels: true, markerLabels: true } : {});
 }
 
-function travelContent(place) {
-  return (placeTab === 'map' || !place ? '<section class="panel"><div class="map-frame">' +
-    (place ? placeMap(place, 'country') : worldMap(atlas)) + '</div></section>' :
-    '<section class="panel panel-body atlas-details">' + placeDetails(place, 'country') + '</section>') +
-    (place ? '<div class="action-row">' + button(progress.destinations[place.id] ? 'Practice again' : 'Practice this destination',
-      '#practice/travel-' + place.id) + '</div>' : '');
+function travelTray(place) {
+  if (!place) return '';
+  return '<section class="travel-tray panel" aria-label="Destination overview">' +
+    '<div class="travel-summary">' + flagImage(place, 'Flag of ' + place.name) + '<div><h2>' + escape(place.name) +
+    '</h2><p>' + (place.id === 'ZA' ? 'Executive capital' : 'Capital') + ' · ' + escape(place.capital) + '</p></div>' +
+    '<button class="button secondary" type="button" data-travel-details aria-expanded="' + travelDetails +
+    '" aria-controls="travel-facts">' + (travelDetails ? 'Close details' : 'Details') + '</button></div>' +
+    '<div id="travel-facts" class="travel-facts"' + (travelDetails ? '' : ' hidden') + '>' +
+    '<p><strong>Location</strong> ' + escape(place.hint) + '</p><p><strong>Flag</strong> ' + escape(place.flagHint) + '</p>' +
+    (place.id === 'ZA' ? '<p class="travel-capitals">' + escape(place.capitalFact) + '</p>' : '') + '</div>' +
+    button('Practice ' + escape(place.name), '#practice/travel-' + place.id) + '</section>';
 }
 
 function updateTravelDestination() {
   const place = countries.find(item => item.id === progress.selected);
-  const options = main.querySelector('#travel-tabs');
-  options.innerHTML = travelTabs(place);
-  options.hidden = !place;
-  const content = main.querySelector('#travel-content');
-  content.innerHTML = travelContent(place);
-  connectMap(content);
+  const map = main.querySelector('#travel-map');
+  map.innerHTML = travelMap(place);
+  main.querySelector('#travel-tray').innerHTML = travelTray(place);
+  connectMap(map);
 }
 
 function renderTravel() {
   const place = countries.find(item => item.id === progress.selected);
-  return '<div class="narrow atlas-view">' + heading('Travel mode', 'Get to know your destination before you go.') +
-    '<div class="atlas-toolbar"><div class="atlas-controls"><label for="destination">Your destination</label>' +
+  return '<section class="travel-view" aria-labelledby="travel-title"><h1 class="travel-title" id="travel-title">Travel mode</h1><div id="travel-map" class="map-frame travel-map">' +
+    travelMap(place) + '</div><div class="travel-picker"><label for="destination">Destination</label>' +
     '<select id="destination"><option value="">Choose a country</option>' + [...countries].sort((a, b) => a.name.localeCompare(b.name)).map(item =>
       '<option value="' + item.id + '"' + (place?.id === item.id ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('') +
-    '</select></div><div id="travel-tabs"' + (place ? '' : ' hidden') + '>' + travelTabs(place) + '</div></div>' +
-    '<div id="travel-content">' + travelContent(place) + '</div></div>';
+    '</select></div><div id="travel-tray">' + travelTray(place) + '</div></section>';
 }
 
 function renderProgress() {
@@ -440,6 +444,7 @@ function currentRoute() {
 
 function render(transition = '') {
   const [page, id] = currentRoute();
+  document.body.dataset.route = page;
   const current = page === 'practice' && id?.startsWith('quick-') ? 'quick' :
     page === 'lesson' || page === 'practice' ? 'learn' : page;
   nav.innerHTML = routes.map(([key, label, glyph]) =>
@@ -528,6 +533,12 @@ main.addEventListener('click', event => {
   if (target.hasAttribute('data-answer')) grade(target.dataset.answer, target.ownerSVGElement ? target : null, event);
   else if (target.hasAttribute('data-map-answer')) grade(target.dataset.mapAnswer, target, event);
   else if (target.hasAttribute('data-next')) nextQuestion();
+  else if (target.hasAttribute('data-travel-details')) {
+    travelDetails = !travelDetails;
+    target.setAttribute('aria-expanded', String(travelDetails));
+    target.textContent = travelDetails ? 'Close details' : 'Details';
+    main.querySelector('#travel-facts').hidden = !travelDetails;
+  }
   else if (target.hasAttribute('data-review') && session?.done && session.quick) {
     session.reviewOpen = target.dataset.review === 'open';
     render();
@@ -592,7 +603,7 @@ main.addEventListener('keydown', event => {
 main.addEventListener('change', event => {
   if (event.target.id === 'destination') {
     progress.selected = event.target.value || null;
-    if (!progress.selected) placeTab = 'map';
+    travelDetails = false;
     persist();
     // Keep the native picker mounted while iOS dismisses its menu.
     updateTravelDestination();
@@ -615,6 +626,7 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 
 window.addEventListener('hashchange', () => {
+  travelDetails = false;
   factTab = 'capital';
   atlasView = undefined;
   listPage = 0;

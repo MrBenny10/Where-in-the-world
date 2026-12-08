@@ -544,3 +544,60 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
   [data-transition="feedback"] .answer-tag .map-symbol { animation: answer-pulse 300ms ease-out both; }
   [data-transition="feedback"] .guess-tag + .answer-tag .map-symbol { animation-delay: 105ms; }
 }
+
+/* Travel puts the map behind the interface while leaving the center clear. */
+body[data-route="travel"] { --travel-inset: 10px; --travel-dock: 72px; padding: 0; background: #b9dae4; }
+body[data-route="travel"] #content { padding: 0; }
+body[data-route="travel"] .site-header { position: fixed; z-index: 4; inset: var(--travel-inset) var(--travel-inset) auto; border: 0; background: transparent; }
+body[data-route="travel"] .masthead {
+  width: 100%; max-width: 640px; min-height: 48px; padding: 0 9px; gap: 5px;
+  border: 1px solid var(--deep); border-radius: 10px; background: var(--paper);
+}
+body[data-route="travel"] .brand { font-size: clamp(1.1rem, 5vw, 1.55rem); }
+body[data-route="travel"] .tabs {
+  position: fixed; inset: auto var(--travel-inset) calc(var(--travel-inset) + env(safe-area-inset-bottom));
+  width: auto; max-width: 640px; margin-inline: auto; padding: 3px;
+  justify-content: space-around; gap: 3px; border: 1px solid var(--deep); border-radius: 10px; background: var(--paper);
+}
+body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; min-height: 48px; padding: 0 2px; font-size: .73rem; }
+.travel-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.travel-map.map-frame {
+  position: fixed; inset: 0; display: block; border-radius: 0;
+}
+.travel-map.map-frame .world-map { width: 100%; height: 100%; max-height: none; }
+.travel-map .map-controls {
+  position: absolute; top: 70px; right: var(--travel-inset); display: grid; gap: 5px;
+  width: auto; padding: 0; border: 0; background: transparent;
+}
+.travel-map .map-controls button { border: 1px solid var(--deep); background: var(--paper); }
+.travel-map .map-controls [data-map-action="in"] { order: -1; }
+.travel-picker {
+  position: fixed; z-index: 2; top: 70px; left: var(--travel-inset); width: min(54vw, 230px);
+  padding: 4px 7px; border: 1px solid var(--deep); border-radius: 9px; background: var(--paper);
+}
+.travel-picker label { display: block; padding-inline: 3px; font-size: .73rem; font-weight: 750; }
+.travel-picker select {
+  min-height: 44px; padding: 0 2px; border: 0; border-radius: 4px; background: var(--paper);
+  color: var(--deep); font: 800 clamp(1.04rem, 5vw, 1.45rem)/1.1 var(--display);
+}
+#travel-tray { position: fixed; z-index: 2; inset: auto var(--travel-inset) calc(var(--travel-dock) + env(safe-area-inset-bottom)); }
+.travel-tray { max-width: 640px; margin-inline: auto; padding: 8px; border: 1px solid var(--deep); background: var(--paper); }
+.travel-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.travel-summary h2 { font-size: clamp(1.25rem, 5vw, 1.9rem); overflow-wrap: anywhere; }
+.travel-summary .flag { width: 41px; height: auto; }
+.travel-summary p { margin: 0; font-size: .85rem; }
+.travel-summary .button { min-height: 44px; padding-inline: 8px; }
+.travel-tray > .button { display: flex; margin-top: 7px; }
+.travel-facts { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.travel-facts p { margin: 0 0 4px; font-size: .83rem; line-height: 1.3; }
+.travel-facts strong { color: var(--deep); }
+.travel-map .map-unavailable { position: absolute; inset: 40% 15% auto; background: var(--paper); border-radius: 9px; }
+@media (max-height: 490px) and (min-width: 580px) {
+  body[data-route="travel"] { --travel-dock: 63px; --travel-inset: 6px; }
+  .travel-picker, .travel-map .map-controls { top: 63px; }
+  .travel-tray { max-width: 610px; display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; }
+  .travel-tray > .button { grid-column: 2; grid-row: 1; margin: 0; }
+  .travel-facts { grid-column: 1 / -1; }
+  .travel-facts:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .travel-capitals { grid-column: 1 / -1; }
+}

@@ -1,27 +1,44 @@
 const WIDTH = 960;
 const HEIGHT = 460;
 const MAX_ZOOM = 12;
+const TRAVEL_MAX_ZOOM = 24;
 const STEP = 1.6;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export const worldView = { x: 0, y: 0, zoom: 1 };
 
-export function constrainView(x, y, zoom) {
-  zoom = clamp(zoom, 1, MAX_ZOOM);
+const standardFrame = { width: WIDTH, height: HEIGHT, margin: 0 };
+let mapResizeObserver;
+
+function limitOrigin(value, worldSize, visibleSize, margin) {
+  if (visibleSize >= worldSize) return (worldSize - visibleSize) / 2;
+  const padding = Math.min(margin, visibleSize / 2);
+  return clamp(value, padding ? -padding : 0, worldSize - visibleSize + padding);
+}
+
+export function constrainView(x, y, zoom, frame = standardFrame) {
+  zoom = clamp(zoom, 1, frame.maxZoom ?? MAX_ZOOM);
   return {
-    x: clamp(x, 0, WIDTH - WIDTH / zoom),
-    y: clamp(y, 0, HEIGHT - HEIGHT / zoom),
+    x: limitOrigin(x, WIDTH, frame.width / zoom, frame.margin),
+    y: limitOrigin(y, HEIGHT, frame.height / zoom, frame.margin),
     zoom,
   };
 }
 
-export function zoomMap(view, zoom, [anchorX, anchorY], [nextX, nextY] = [anchorX, anchorY]) {
-  const ratio = view.zoom / clamp(zoom, 1, MAX_ZOOM);
-  return constrainView(anchorX - (nextX - view.x) * ratio, anchorY - (nextY - view.y) * ratio, zoom);
+export function zoomMap(view, zoom, [anchorX, anchorY], [nextX, nextY] = [anchorX, anchorY], frame = standardFrame) {
+  const ratio = view.zoom / clamp(zoom, 1, frame.maxZoom ?? MAX_ZOOM);
+  return constrainView(anchorX - (nextX - view.x) * ratio, anchorY - (nextY - view.y) * ratio, zoom, frame);
 }
 
-export const focusMap = (x, y, zoom = 3) => constrainView(x - WIDTH / (2 * zoom), y - HEIGHT / (2 * zoom), zoom);
-export const mapViewBox = ({ x, y, zoom }) => [x, y, WIDTH / zoom, HEIGHT / zoom].join(' ');
+export const focusMap = (x, y, zoom = 3, frame = standardFrame) =>
+  constrainView(x - frame.width / (2 * zoom), y - frame.height / (2 * zoom), zoom, frame);
+export const mapViewBox = ({ x, y, zoom }, frame = standardFrame) => [x, y, frame.width / zoom, frame.height / zoom].join(' ');
+
+function viewportFrame(svg) {
+  const { width, height } = svg.getBoundingClientRect();
+  const aspect = width / height;
+  return { width: Math.max(WIDTH, HEIGHT * aspect), height: Math.max(HEIGHT, WIDTH / aspect), margin: 200, maxZoom: TRAVEL_MAX_ZOOM };
+}
 
 export function readMapView(svg) {
   const { x, y } = svg.viewBox.baseVal;
@@ -29,24 +46,33 @@ export function readMapView(svg) {
 }
 
 export function connectMap(root) {
+  mapResizeObserver?.disconnect();
   const svg = root.querySelector('[data-map-surface]');
   if (!svg) return;
   const frame = svg.closest('.map-frame');
   const controls = frame.querySelector('.map-controls');
   const zoomIn = controls.querySelector('[data-map-action="in"]');
   const zoomOut = controls.querySelector('[data-map-action="out"]');
+  const fullScreen = frame.classList.contains('travel-map');
+  let dimensions = fullScreen ? viewportFrame(svg) : standardFrame;
+  const resetView = () => constrainView(0, 0, 1, dimensions);
+  const initialPoint = svg.querySelector('.map-pin')?.transform.baseVal.getItem(0)?.matrix;
   let view = readMapView(svg);
+  if (fullScreen) {
+    view = initialPoint ? focusMap(initialPoint.e, initialPoint.f, clamp(dimensions.height / 128, 3.4, MAX_ZOOM), dimensions) : resetView();
+  }
   const pointers = new Map();
   let dragged = false;
 
   function display(next) {
     view = next;
-    svg.setAttribute('viewBox', mapViewBox(view));
+    svg.setAttribute('viewBox', mapViewBox(view, dimensions));
     if (svg.hasAttribute('data-crop-map')) svg.setAttribute('preserveAspectRatio', view.zoom > 1 ? 'xMidYMid slice' : 'xMidYMid meet');
     svg.style.setProperty('--map-inverse-zoom', 1 / view.zoom);
     svg.dataset.zoom = String(view.zoom);
-    svg.dataset.labelDetail = view.zoom >= 7 ? 'local' : view.zoom >= 3 ? 'regional' : 'world';
-    zoomIn.setAttribute('aria-disabled', String(view.zoom >= MAX_ZOOM));
+    const detailZoom = view.zoom * HEIGHT / dimensions.height;
+    svg.dataset.labelDetail = detailZoom >= 7 ? 'local' : detailZoom >= 3 ? 'regional' : 'world';
+    zoomIn.setAttribute('aria-disabled', String(view.zoom >= (dimensions.maxZoom ?? MAX_ZOOM)));
     zoomOut.setAttribute('aria-disabled', String(view.zoom <= 1));
   }
 
@@ -56,11 +82,11 @@ export function connectMap(root) {
   }
 
   function center() {
-    return [view.x + WIDTH / (2 * view.zoom), view.y + HEIGHT / (2 * view.zoom)];
+    return [view.x + dimensions.width / (2 * view.zoom), view.y + dimensions.height / (2 * view.zoom)];
   }
 
   function changeZoom(factor, anchor = center()) {
-    display(zoomMap(view, view.zoom * factor, anchor));
+    display(zoomMap(view, view.zoom * factor, anchor, anchor, dimensions));
   }
 
   function gesture() {
@@ -96,7 +122,7 @@ export function connectMap(root) {
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const after = gesture();
     display(zoomMap(view, view.zoom * (before.distance && after.distance ? after.distance / before.distance : 1),
-      toMap(before.x, before.y), toMap(after.x, after.y)));
+      toMap(before.x, before.y), toMap(after.x, after.y), dimensions));
   });
 
   function endPointer(event) {
@@ -131,13 +157,13 @@ export function connectMap(root) {
     if (event.target !== svg) return;
     if (event.key === '+' || event.key === '=') changeZoom(STEP);
     else if (event.key === '-') changeZoom(1 / STEP);
-    else if (event.key === '0' || event.key === 'Home') display(worldView);
+    else if (event.key === '0' || event.key === 'Home') display(resetView());
     else {
       const shifts = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
       const shift = shifts[event.key];
       if (!shift) return;
-      display(constrainView(view.x + shift[0] * WIDTH / (7 * view.zoom),
-        view.y + shift[1] * HEIGHT / (7 * view.zoom), view.zoom));
+      display(constrainView(view.x + shift[0] * dimensions.width / (7 * view.zoom),
+        view.y + shift[1] * dimensions.height / (7 * view.zoom), view.zoom, dimensions));
     }
     event.preventDefault();
   });
@@ -146,8 +172,19 @@ export function connectMap(root) {
     const action = event.target.closest('button')?.dataset.mapAction;
     if (action === 'in') changeZoom(STEP);
     if (action === 'out') changeZoom(1 / STEP);
-    if (action === 'reset') display(worldView);
+    if (action === 'reset') display(resetView());
   });
 
   display(view);
+  if (fullScreen) {
+    mapResizeObserver = new ResizeObserver(() => {
+      const next = viewportFrame(svg);
+      if (next.width === dimensions.width && next.height === dimensions.height) return;
+      const [x, y] = center();
+      const zoom = clamp(view.zoom * next.height / dimensions.height, 1, TRAVEL_MAX_ZOOM);
+      dimensions = next;
+      display(view.zoom === 1 || zoom === 1 ? resetView() : focusMap(x, y, zoom, dimensions));
+    });
+    mapResizeObserver.observe(svg);
+  }
 }
