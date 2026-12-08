@@ -353,7 +353,7 @@ select { width: 100%; min-height: 44px; border: 1px solid #b8c5b7; border-radius
 .map-label-active { fill: #16392b; }
 .land { vector-effect: non-scaling-stroke; stroke-width: .5px; }
 .land.active-land { vector-effect: non-scaling-stroke; stroke-width: 1px; }
-.map-controls { display: flex; position: absolute; z-index: 1; top: 5px; right: 5px; gap: 1px; border: 1px solid #c8d6c6; border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); }
+.map-controls { display: flex; justify-content: flex-end; width: 100%; padding-inline: 4px; gap: 2px; border-top: 1px solid #9cb8ba; background: var(--paper); }
 .map-controls button { touch-action: manipulation; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--deep); font-size: 1.3rem; line-height: 1; }
 .map-controls button:hover { background: #e7efdf; }
 .map-controls button[aria-disabled="true"] { opacity: .46; cursor: default; }
@@ -392,7 +392,6 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 .map-frame .land.active-land { fill: #1f5541; stroke: #123c2c; stroke-width: 1px; }
 .map-frame .graticule { stroke: #97bdc8; }
 .map-frame .map-label-active { fill: #15392d; stroke-width: 5px; }
-.map-controls { background: var(--paper); border-color: #507061; border-radius: 8px; }
 .map-controls button { border-radius: 7px; }
 .quick-session { width: min(100%, 530px); }
 .round-progress { display: flex; align-items: center; gap: 10px; justify-content: space-between; color: var(--deep); font-size: .9rem; font-weight: 750; min-width: 0; }
@@ -451,7 +450,7 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 .answer-review .pager .hint-button { margin: 0; }
 @media (min-height: 590px) {
   .quick-training .map-frame .world-map {
-    height: clamp(175px, calc(100dvh - 405px), 320px);
+    height: clamp(175px, calc(100dvh - 450px), 275px);
     max-height: none;
   }
 }
@@ -468,10 +467,25 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
   .answer-review .pager { margin-top: 4px; }
 }
 @media (min-width: 760px) and (max-width: 1023px) and (min-height: 491px) {
-  .study-card .map-frame .world-map { max-height: clamp(75px, calc(100dvh - 465px), 255px); }
+  .study-card .map-frame .world-map { max-height: clamp(75px, calc(100dvh - 510px), 210px); }
 }
 @media (max-height: 490px) and (min-width: 580px) {
   .score-sheet { gap: 2px; padding-block: 7px; }
   .round-totals { margin-top: 6px; padding-top: 6px; }
   .round-next { margin-top: 6px; }
+}
+
+/* Keep touch controls in their own strip and reserve room on compact screens. */
+@media (max-height: 580px) {
+  .map-frame:has(> .map-controls) .world-map {
+    max-height: clamp(55px, calc(100dvh - 400px), 140px);
+  }
+  .study-card .map-frame:has(> .map-controls) .world-map {
+    max-height: clamp(55px, calc(100dvh - 445px), 110px);
+  }
+}
+@media (max-height: 490px) and (min-width: 580px) {
+  .map-frame:has(> .map-controls) { grid-template-columns: minmax(0, 1fr) auto; }
+  .map-frame:has(> .map-controls) .world-map { max-height: 100px; }
+  .map-controls { align-self: stretch; align-items: center; border-top: 0; border-left: 1px solid #9cb8ba; }
 }
