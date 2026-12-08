@@ -38,9 +38,9 @@ export function celebrate(origin) {
     return piece.animate([
       { transform: 'translate(-50%, -50%)', opacity: 1 },
       { transform: 'translate(' + dx * .78 + 'px,' + (origin ? dy * .95 - 8 : dy * .7) +
-        'px) rotate(' + spin * .7 + 'deg)', opacity: 1, offset: .72 },
+        'px) rotate(' + spin * .7 + 'deg)', opacity: 1, offset: .8 },
       { transform: 'translate(' + dx + 'px,' + (origin ? dy + 15 : dy) + 'px) rotate(' + spin + 'deg)', opacity: 0 },
-    ], { duration: origin ? range(340, 530) : range(1050, 1700), easing: origin ? 'ease-out' : 'ease-in',
+    ], { duration: origin ? range(720, 980) : range(1800, 2400), easing: origin ? 'ease-out' : 'ease-in',
       delay: origin ? 0 : range(0, 340), fill: 'both' });
   });
   Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
