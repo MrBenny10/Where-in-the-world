@@ -11,16 +11,16 @@ const standardFrame = { width: WIDTH, height: HEIGHT, margin: 0 };
 let mapResizeObserver;
 
 function limitOrigin(value, worldSize, visibleSize, margin) {
-  if (visibleSize >= worldSize) return (worldSize - visibleSize) / 2;
   const padding = Math.min(margin, visibleSize / 2);
+  if (visibleSize >= worldSize + padding * 2) return (worldSize - visibleSize) / 2;
   return clamp(value, padding ? -padding : 0, worldSize - visibleSize + padding);
 }
 
 export function constrainView(x, y, zoom, frame = standardFrame) {
   zoom = clamp(zoom, 1, frame.maxZoom ?? MAX_ZOOM);
   return {
-    x: limitOrigin(x, WIDTH, frame.width / zoom, frame.margin),
-    y: limitOrigin(y, HEIGHT, frame.height / zoom, frame.margin),
+    x: limitOrigin(x, WIDTH, frame.width / zoom, zoom === 1 ? 0 : frame.margin),
+    y: limitOrigin(y, HEIGHT, frame.height / zoom, zoom === 1 ? 0 : frame.margin),
     zoom,
   };
 }
@@ -60,7 +60,8 @@ export function connectMap(root, retainedView) {
   const margin = fullScreen ? 200 : Infinity;
   let dimensions = fitViewport ? viewportFrame(svg, margin) : standardFrame;
   const resetView = () => constrainView(0, 0, 1, dimensions);
-  const initialPoint = svg.querySelector('.map-pin')?.transform.baseVal.getItem(0)?.matrix;
+  const markers = svg.querySelectorAll('.map-pin');
+  const initialPoint = markers.length === 1 ? markers[0].transform.baseVal.getItem(0).matrix : null;
   let view = readMapView(svg);
   if (fitViewport) {
     const zoom = fullScreen ? clamp(dimensions.height / 128, 3.4, MAX_ZOOM) : view.zoom * dimensions.height / HEIGHT;
@@ -91,6 +92,15 @@ export function connectMap(root, retainedView) {
 
   function changeZoom(factor, anchor = center()) {
     display(zoomMap(view, view.zoom * factor, anchor, anchor, dimensions));
+  }
+
+  function stepZoom(factor) {
+    if (!initialPoint) {
+      changeZoom(factor);
+      return;
+    }
+    const zoom = clamp(view.zoom * factor, 1, dimensions.maxZoom ?? MAX_ZOOM);
+    display(zoom === 1 ? resetView() : focusMap(initialPoint.e, initialPoint.f, zoom, dimensions));
   }
 
   function gesture() {
@@ -159,8 +169,8 @@ export function connectMap(root, retainedView) {
 
   svg.addEventListener('keydown', event => {
     if (event.target !== svg) return;
-    if (event.key === '+' || event.key === '=') changeZoom(STEP);
-    else if (event.key === '-') changeZoom(1 / STEP);
+    if (event.key === '+' || event.key === '=') stepZoom(STEP);
+    else if (event.key === '-') stepZoom(1 / STEP);
     else if (event.key === '0' || event.key === 'Home') display(resetView());
     else {
       const shifts = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -174,8 +184,8 @@ export function connectMap(root, retainedView) {
 
   controls.addEventListener('click', event => {
     const action = event.target.closest('button')?.dataset.mapAction;
-    if (action === 'in') changeZoom(STEP);
-    if (action === 'out') changeZoom(1 / STEP);
+    if (action === 'in') stepZoom(STEP);
+    if (action === 'out') stepZoom(1 / STEP);
     if (action === 'reset') display(resetView());
   });
 

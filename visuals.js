@@ -1,4 +1,4 @@
-import { mapViewBox, worldView } from './map-navigation.js?v=island-focus';
+import { mapViewBox, worldView } from './map-navigation.js?v=zoom-to-dot';
 
 const paths = {
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5Z"/>',

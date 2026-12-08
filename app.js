@@ -3,8 +3,8 @@ import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
 } from './learning.js?v=world-195';
-import { escape, icon, project, worldMap } from './visuals.js?v=island-focus';
-import { connectMap, focusMap, readMapView } from './map-navigation.js?v=island-focus';
+import { escape, icon, project, worldMap } from './visuals.js?v=zoom-to-dot';
+import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
 const main = document.querySelector('#content');
 const nav = document.querySelector('#nav');
