@@ -45,7 +45,7 @@ export function readMapView(svg) {
   return { x, y, zoom: Number(svg.dataset.zoom) };
 }
 
-export function connectMap(root) {
+export function connectMap(root, retainedView) {
   mapResizeObserver?.disconnect();
   const svg = root.querySelector('[data-map-surface]');
   if (!svg) return;
@@ -59,7 +59,7 @@ export function connectMap(root) {
   const initialPoint = svg.querySelector('.map-pin')?.transform.baseVal.getItem(0)?.matrix;
   let view = readMapView(svg);
   if (fullScreen) {
-    view = initialPoint ? focusMap(initialPoint.e, initialPoint.f, clamp(dimensions.height / 128, 3.4, MAX_ZOOM), dimensions) : resetView();
+    view = retainedView ?? (initialPoint ? focusMap(initialPoint.e, initialPoint.f, clamp(dimensions.height / 128, 3.4, MAX_ZOOM), dimensions) : resetView());
   }
   const pointers = new Map();
   let dragged = false;

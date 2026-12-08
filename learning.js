@@ -24,7 +24,7 @@ export function readProgress(storage) {
     for (const key of ['answered', 'correct', 'xp', 'quickCompleted']) {
       if (Number.isSafeInteger(saved[key]) && saved[key] >= 0) progress[key] = saved[key];
     }
-    progress.selected = countries.some(place => place.id === saved.selected) ? saved.selected : null;
+    progress.selected = typeof saved.selected === 'string' && /^[A-Z]{2,3}$/.test(saved.selected) ? saved.selected : null;
     return progress;
   } catch {
     return blankProgress();

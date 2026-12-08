@@ -2,9 +2,9 @@ import { capitalCoordinates, continents, countries, lessons, oceans } from './ge
 import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
-} from './learning.js?v=quiz-play';
-import { escape, icon, project, worldMap } from './visuals.js?v=travel-map';
-import { connectMap, focusMap, readMapView } from './map-navigation.js?v=travel-map';
+} from './learning.js?v=travel-tap';
+import { escape, icon, project, worldMap } from './visuals.js?v=travel-tap';
+import { connectMap, focusMap, readMapView } from './map-navigation.js?v=travel-tap';
 
 const main = document.querySelector('#content');
 const nav = document.querySelector('#nav');
@@ -188,12 +188,38 @@ function renderExplore() {
 
 let travelDetails = false;
 
+function selectedTravelPlace() {
+  const place = countries.find(item => item.id === progress.selected);
+  if (place) return place;
+  const feature = atlas?.countries.find(([code]) => code === progress.selected);
+  if (!feature) return null;
+  const [id, , name, x, y, , continent] = feature;
+  return { id, name, coordinates: [x, y], continent };
+}
+
 function travelMap(place) {
-  return worldMap(atlas, place ? { active: place.id, markers: [place], showLabels: true, markerLabels: true } : {});
+  return worldMap(atlas, place ? { mode: 'atlas', active: place.id, markers: [place], markerLabels: true } : { mode: 'atlas' });
+}
+
+function travelOptions(places) {
+  return [...places].sort((a, b) => a.name.localeCompare(b.name)).map(item =>
+    '<option value="' + item.id + '"' + (progress.selected === item.id ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('');
+}
+
+function atlasTravelOptions() {
+  if (!atlas) return '';
+  const lessonCodes = new Set(countries.map(place => place.id));
+  const places = atlas.countries.filter(([code]) => !lessonCodes.has(code)).map(([id, , name]) => ({ id, name }));
+  return '<optgroup label="More on the map" id="travel-atlas-options">' + travelOptions(places) + '</optgroup>';
 }
 
 function travelTray(place) {
   if (!place) return '';
+  if (!place.capital) {
+    const region = place.continent === 'Seven seas (open ocean)' ? 'Island or territory' : place.continent;
+    return '<section class="travel-tray travel-atlas-summary panel" aria-label="Destination overview"><h2>' +
+      escape(place.name) + '</h2><p>' + escape(region) + ' · Map only</p></section>';
+  }
   return '<section class="travel-tray panel" aria-label="Destination overview">' +
     '<div class="travel-summary">' + flagImage(place, 'Flag of ' + place.name) + '<div><h2>' + escape(place.name) +
     '</h2><p>' + (place.id === 'ZA' ? 'Executive capital' : 'Capital') + ' · ' + escape(place.capital) + '</p></div>' +
@@ -205,21 +231,24 @@ function travelTray(place) {
     button('Practice ' + escape(place.name), '#practice/travel-' + place.id) + '</section>';
 }
 
-function updateTravelDestination() {
-  const place = countries.find(item => item.id === progress.selected);
+function updateTravelDestination(view) {
+  const place = selectedTravelPlace();
+  const picker = main.querySelector('#destination');
+  if (atlas && !picker.querySelector('#travel-atlas-options')) picker.insertAdjacentHTML('beforeend', atlasTravelOptions());
+  picker.value = place?.id ?? '';
   const map = main.querySelector('#travel-map');
   map.innerHTML = travelMap(place);
   main.querySelector('#travel-tray').innerHTML = travelTray(place);
-  connectMap(map);
+  connectMap(map, view);
 }
 
 function renderTravel() {
-  const place = countries.find(item => item.id === progress.selected);
+  const place = selectedTravelPlace();
   return '<section class="travel-view" aria-labelledby="travel-title"><h1 class="travel-title" id="travel-title">Travel mode</h1><div id="travel-map" class="map-frame travel-map">' +
     travelMap(place) + '</div><div class="travel-picker"><label for="destination">Destination</label>' +
-    '<select id="destination"><option value="">Choose a country</option>' + [...countries].sort((a, b) => a.name.localeCompare(b.name)).map(item =>
-      '<option value="' + item.id + '"' + (place?.id === item.id ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('') +
-    '</select></div><div id="travel-tray">' + travelTray(place) + '</div></section>';
+    '<select id="destination"><option value="">Choose or tap the map</option>' +
+    '<optgroup label="Available to practice">' + travelOptions(countries) + '</optgroup>' + atlasTravelOptions() +
+    '</select></div><div id="travel-tray" aria-live="polite">' + travelTray(place) + '</div></section>';
 }
 
 function renderProgress() {
@@ -586,8 +615,18 @@ main.addEventListener('click', event => {
     render();
     main.querySelector('[data-tab="' + tab + '"][aria-pressed="true"]').focus();
   } else if (target.matches('[data-country]')) {
+    const view = readMapView(target.ownerSVGElement);
+    if (currentRoute()[0] === 'travel') {
+      const code = target.dataset.country;
+      if (code === progress.selected) return;
+      progress.selected = code;
+      travelDetails = false;
+      persist();
+      updateTravelDestination(view);
+      return;
+    }
     mapSelection = target.dataset.country;
-    atlasView = readMapView(target.ownerSVGElement);
+    atlasView = view;
     render();
     main.querySelector('#place-select').focus({ preventScroll: true });
   }

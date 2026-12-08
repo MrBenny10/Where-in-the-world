@@ -601,3 +601,9 @@ body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; m
   .travel-facts:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
   .travel-capitals { grid-column: 1 / -1; }
 }
+
+.travel-picker select:focus:not(:focus-visible) { outline: none; }
+.travel-picker select:focus-visible { outline: 2px solid #28654b; outline-offset: -2px; }
+.travel-atlas-summary { display: block; padding: 9px 12px; }
+.travel-atlas-summary h2 { font-size: clamp(1.2rem, 5vw, 1.65rem); }
+.travel-atlas-summary p { margin: 3px 0 0; font-size: .85rem; }

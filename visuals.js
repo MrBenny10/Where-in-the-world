@@ -1,4 +1,4 @@
-import { mapViewBox, worldView } from './map-navigation.js?v=travel-map';
+import { mapViewBox, worldView } from './map-navigation.js?v=travel-tap';
 
 const paths = {
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5Z"/>',
@@ -84,7 +84,7 @@ export function worldMap(atlas, { mode = 'study', active = '', markers = [], vie
     '<g transform="translate(' + x + ',' + y + ')"><text class="map-label rank-' + rank + (active === code ? ' map-label-active' : '') +
     '" text-anchor="middle" aria-hidden="true">' + escape(label) + '</text></g>').join('') : '';
   const pins = (mapFeedback ? [] : markers).map((point, index) => {
-    const [x, y] = project(point.lon, point.lat);
+    const [x, y] = point.coordinates ?? project(point.lon, point.lat);
     const action = mode === 'quiz' ? ' data-answer="' + escape(point.name) + '" role="button" tabindex="0" aria-label="Map marker ' + (index + 1) + '"' : '';
     return '<g class="map-pin" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"' + action + '>' +
       '<g class="map-symbol"><circle class="pin-halo" r="18"/><circle class="pin-dot" r="8"/>' +
