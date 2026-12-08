@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f0e5">
+  <title>Confetti test · Where in the World?</title>
+  <link rel="icon" href="./compass.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=quiz-confetti">
+</head>
+<body>
+  <main id="content" class="shell">
+    <section class="quick-session">
+      <div class="page-heading">
+        <h1>Test the confetti</h1>
+        <p>Try either effect. This page does not affect your progress.</p>
+      </div>
+      <div class="panel panel-body">
+        <div class="action-row">
+          <button class="button primary" type="button" id="test-burst">Correct-answer burst</button>
+          <button class="button secondary" type="button" id="test-perfect">Perfect-round shower</button>
+        </div>
+        <p id="motion-status" role="status" hidden></p>
+      </div>
+      <a class="text-link" href="./?v=1122c6c#quick">Back to the game</a>
+    </section>
+  </main>
+  <script type="module">
+    import { celebrate } from './confetti.js?v=confetti-floor';
+
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const status = document.querySelector('#motion-status');
+    function updateMotionStatus() {
+      status.hidden = !motion.matches;
+      status.textContent = motion.matches ? 'Reduce Motion is on, so confetti is hidden.' : '';
+    }
+    updateMotionStatus();
+    motion.addEventListener('change', updateMotionStatus);
+
+    document.querySelector('#test-burst').addEventListener('click', event => {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const origin = event.detail > 0 ? { x: event.clientX, y: event.clientY } :
+        { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+      celebrate(origin);
+    });
+    document.querySelector('#test-perfect').addEventListener('click', () => celebrate());
+  </script>
+</body>
+</html>
