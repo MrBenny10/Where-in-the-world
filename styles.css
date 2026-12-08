@@ -283,7 +283,7 @@ select { width: 100%; min-height: 44px; border: 1px solid #b8c5b7; border-radius
   .lesson-card .tile-icon { width: 32px; height: 32px; }
   .quick-card { display: grid; grid-template-columns: 1fr 1fr; }
   .quick-card .map-frame .world-map { max-height: 115px; }
-  .narrow > .panel > .map-frame .world-map { max-height: 90px; }
+  :is(.narrow, #travel-content) > .panel > .map-frame .world-map { max-height: 90px; }
   .atlas-controls { display: flex; align-items: center; gap: 8px; }
   .atlas-controls label { white-space: nowrap; }
   .stat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }

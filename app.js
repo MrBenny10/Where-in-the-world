@@ -186,17 +186,36 @@ function renderExplore() {
     '</section>') + '</div>';
 }
 
+function travelTabs(place) {
+  return place ? tabs('Destination view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) : '';
+}
+
+function travelContent(place) {
+  return (placeTab === 'map' || !place ? '<section class="panel"><div class="map-frame">' +
+    (place ? placeMap(place, 'country') : worldMap(atlas)) + '</div></section>' :
+    '<section class="panel panel-body atlas-details">' + placeDetails(place, 'country') + '</section>') +
+    (place ? '<div class="action-row">' + button(progress.destinations[place.id] ? 'Practice again' : 'Practice this destination',
+      '#practice/travel-' + place.id) + '</div>' : '');
+}
+
+function updateTravelDestination() {
+  const place = countries.find(item => item.id === progress.selected);
+  const options = main.querySelector('#travel-tabs');
+  options.innerHTML = travelTabs(place);
+  options.hidden = !place;
+  const content = main.querySelector('#travel-content');
+  content.innerHTML = travelContent(place);
+  connectMap(content);
+}
+
 function renderTravel() {
   const place = countries.find(item => item.id === progress.selected);
   return '<div class="narrow atlas-view">' + heading('Travel mode', 'Get to know your destination before you go.') +
     '<div class="atlas-toolbar"><div class="atlas-controls"><label for="destination">Your destination</label>' +
     '<select id="destination"><option value="">Choose a country</option>' + [...countries].sort((a, b) => a.name.localeCompare(b.name)).map(item =>
       '<option value="' + item.id + '"' + (place?.id === item.id ? ' selected' : '') + '>' + escape(item.name) + '</option>').join('') +
-    '</select></div>' + (place ? tabs('Destination view', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) : '') + '</div>' +
-    (placeTab === 'map' || !place ? '<section class="panel"><div class="map-frame">' + (place ? placeMap(place, 'country') : worldMap(atlas)) +
-    '</div></section>' : '<section class="panel panel-body atlas-details">' + placeDetails(place, 'country') + '</section>') +
-    (place ? '<div class="action-row">' + button(progress.destinations[place.id] ? 'Practice again' : 'Practice this destination',
-      '#practice/travel-' + place.id) + '</div>' : '') + '</div>';
+    '</select></div><div id="travel-tabs"' + (place ? '' : ' hidden') + '>' + travelTabs(place) + '</div></div>' +
+    '<div id="travel-content">' + travelContent(place) + '</div></div>';
 }
 
 function renderProgress() {
@@ -573,7 +592,11 @@ main.addEventListener('keydown', event => {
 main.addEventListener('change', event => {
   if (event.target.id === 'destination') {
     progress.selected = event.target.value || null;
+    if (!progress.selected) placeTab = 'map';
     persist();
+    // Keep the native picker mounted while iOS dismisses its menu.
+    updateTravelDestination();
+    return;
   } else if (event.target.id === 'study-place') {
     studyIndex = Number(event.target.value);
   } else if (event.target.id === 'place-select') {
@@ -609,7 +632,8 @@ fetch('./data/map.json?v=quiz-play').then(response => {
   return response.json();
 }).then(data => {
   atlas = data;
-  render();
+  if (currentRoute()[0] === 'travel') updateTravelDestination();
+  else render();
 }).catch(() => {
   // Text clues still allow lessons and practice if the map file fails to load.
 });
