@@ -6,7 +6,7 @@ import {
 import { escape, icon, project, worldMap } from './visuals.js?v=zoom-to-dot';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
-import { celebrate, clearConfetti } from './confetti.js?v=confetti-floor';
+import { celebrate, clearConfetti } from './confetti.js?v=confetti-pile';
 
 const main = document.querySelector('#content');
 const nav = document.querySelector('#nav');
@@ -564,7 +564,6 @@ function grade(answer, target, event) {
   render('feedback');
   document.querySelector('#answer-feedback').focus({ preventScroll: true });
   if (correct) celebrate(origin);
-  else clearConfetti();
 }
 
 function nextQuestion() {
