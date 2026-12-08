@@ -6,7 +6,7 @@ import {
 import { escape, icon, project, worldMap } from './visuals.js?v=zoom-to-dot';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
-import { celebrate, clearConfetti } from './confetti.js?v=confetti-flutter';
+import { celebrate, clearConfetti } from './confetti.js?v=confetti-canvas';
 
 const main = document.querySelector('#content');
 const nav = document.querySelector('#nav');
