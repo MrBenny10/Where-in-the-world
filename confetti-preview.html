@@ -23,11 +23,11 @@
         <button class="hint-button" type="button" id="clear-floor">Clear confetti</button>
         <p id="motion-status" role="status" hidden></p>
       </div>
-      <a class="text-link" href="./?v=confetti-pile#quick">Back to the game</a>
+      <a class="text-link" href="./?v=confetti-flutter#quick">Back to the game</a>
     </section>
   </main>
   <script type="module">
-    import { celebrate, clearConfetti } from './confetti.js?v=confetti-pile';
+    import { celebrate, clearConfetti } from './confetti.js?v=confetti-flutter';
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const status = document.querySelector('#motion-status');
