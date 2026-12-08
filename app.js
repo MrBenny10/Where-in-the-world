@@ -1,9 +1,9 @@
-import { continents, countries, lessons, oceans } from './geography.js?v=quiz-play';
+import { capitalCoordinates, continents, countries, lessons, oceans } from './geography.js?v=map-feedback';
 import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
 } from './learning.js?v=quiz-play';
-import { escape, icon, project, worldMap } from './visuals.js?v=quiz-play';
+import { escape, icon, project, worldMap } from './visuals.js?v=map-feedback';
 import { connectMap, focusMap, readMapView } from './map-navigation.js';
 
 const main = document.querySelector('#content');
@@ -121,13 +121,18 @@ function renderQuick() {
   const keys = quickKeys(progress.quickCompleted);
   const { kind, place } = questions[keys[studyIndex]];
   const last = studyIndex === keys.length - 1;
-  const detail = { country: place.hint, capital: place.capitalFact, flag: place.flagHint }[kind];
-  return '<section class="quick-session quick-training">' +
+  const [lon, lat] = capitalCoordinates[place.id];
+  const mapPlace = kind === 'capital' ? { ...place, name: place.capital, lon, lat } : place;
+  const detail = kind === 'capital' ? place.id === 'ZA' ? place.capitalFact : '' :
+    kind === 'flag' ? place.flagHint : place.hint;
+  return '<section class="quick-session quick-training quick-' + kind + '">' +
     roundProgress('Learn', studyIndex, keys.length) +
     '<article class="quick-card"><div class="quick-copy">' +
-    '<h1 id="quick-card-title" tabindex="-1">' + place.name + '</h1><p class="quick-fact">' + detail + '</p></div>' +
+    (kind === 'capital' ? '<p class="quick-skill">Capital of ' + escape(place.name) + '</p>' : '') +
+    '<h1 id="quick-card-title" tabindex="-1">' + escape(kind === 'capital' ? place.capital : place.name) + '</h1>' +
+    (detail ? '<p class="quick-fact">' + escape(detail) + '</p>' : '') + '</div>' +
     (kind === 'flag' ? '<div class="quiz-flag">' + flagImage(place, 'Flag of ' + place.name, 'quiz-flag-image') + '</div>' :
-      '<div class="map-frame">' + placeMap(place, 'country', true) + '</div>') + '</article>' +
+      '<div class="map-frame">' + placeMap(mapPlace, 'country', true) + '</div>') + '</article>' +
     '<div class="action-row quick-actions">' +
     (studyIndex ? '<button class="button secondary" type="button" data-quick-card="' + (studyIndex - 1) + '">' + icon('back', 18) + ' Previous</button>' : '') +
     (last ? button('Start quiz', '#practice/quick-' + progress.quickCompleted, 'arrow', 'primary push') :
@@ -297,11 +302,14 @@ function renderQuickReview(attempts) {
 function renderQuickResult(active) {
   if (active.reviewOpen) return renderQuickReview(active.attempts);
   const days = streak(progress);
+  const learned = active.attempts.map(({ key, answer }) => questions[key].answer === answer ? questions[key] : null)
+    .find(question => question?.kind === 'country');
+  const takeaway = learned ? '<p class="round-takeaway">You found ' + escape(learned.place.name) + ' on the map.</p>' : '';
   return '<section class="quick-session quick-result"><div class="score-sheet"><h1 id="quick-result-title" tabindex="-1">Quick quiz complete</h1>' +
     '<strong class="round-score">' + active.correct + '/' + active.attempts.length + '</strong><span class="round-score-label">Correct answers</span>' +
     '<div class="round-totals"><div><strong>' + active.xp + ' XP</strong><span>Earned</span></div><div><strong>' +
     days + (days === 1 ? ' day' : ' days') + '</strong><span>Streak</span></div></div></div>' +
-    button('Next round', '#quick', 'arrow', 'primary round-next') +
+    takeaway + button('Next round', '#quick', 'arrow', 'primary round-next') +
     '<button class="hint-button review-link" data-review="open">Review answers</button></section>';
 }
 
@@ -355,6 +363,13 @@ function renderPractice(active) {
   const mapQuestion = onMap && Boolean(atlas) && !active.textClues;
   const showQuestion = !active.hintVisible || Boolean(active.response);
   const answered = Boolean(active.response);
+  const defaultView = active.quick && mapQuestion ? quizMapView(markers) : undefined;
+  const mapView = active.response?.mapView ?? defaultView;
+  const mapFeedback = answered && mapQuestion ? {
+    point: (active.response.correct && active.response.point) || project(question.place.lon, question.place.lat),
+    guess: active.response.correct ? null : active.response.point,
+    correct: active.response.correct,
+  } : null;
   const percent = Math.floor(active.index / active.keys.length * 100);
   const prompt = onMap && !mapQuestion ? 'Which description fits ' + question.place.name + '?' :
     active.quick && mapQuestion ? 'Find ' + question.place.name + '.' : answerPrompt(question);
@@ -369,8 +384,7 @@ function renderPractice(active) {
     '<section class="panel quiz-card"><div class="panel-body question-heading"><h1 id="question-title" tabindex="-1">' + prompt + '</h1></div>' +
     (showQuestion && mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
       mode: answered ? 'quiz-answered' : 'quiz', active: answered && question.kind === 'country' ? question.place.id : '', markers,
-      areaAnswer: answered ? undefined : mapAreaAnswer(question.kind), correctAnswer: answered ? question.answer : '',
-      view: active.quick ? quizMapView(markers) : undefined,
+      areaAnswer: answered ? undefined : mapAreaAnswer(question.kind), mapFeedback, view: mapView,
     }) + '</div>' : showQuestion && question.kind === 'flag' ? '<div class="quiz-flag">' +
       flagImage(question.place, question.place.flagHint, 'quiz-flag-image') + '</div>' : '') +
     '<div class="panel-body">' + (answered || !showQuestion ? '' : mapQuestion ?
@@ -430,16 +444,33 @@ function render(transition = '') {
   connectMap(main);
 }
 
-function grade(answer, fromMapArea = false) {
+function grade(answer, mapTarget, event) {
   if (currentRoute()[0] !== 'practice' || !session || session.done || session.response) return;
   const question = questions[session.keys[session.index]];
-  if (!question || (!fromMapArea && !optionsFor(question, session.index, session.total).includes(answer))) return;
+  if (!question || (!mapTarget?.hasAttribute('data-map-answer') && !optionsFor(question, session.index, session.total).includes(answer))) return;
   const correct = answer === question.answer;
   const before = progress.xp;
   recordAnswer(progress, question.key, correct, session.hinted);
   session.correct += Number(correct);
   session.xp += progress.xp - before;
-  session.response = { correct, answer };
+  let point;
+  let mapView;
+  if (mapTarget) {
+    const svg = mapTarget.ownerSVGElement;
+    if (event) {
+      const position = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      point = [position.x, position.y];
+    } else {
+      const place = collections[question.kind].find(item => item.name === answer);
+      if (place) point = project(place.lon, place.lat);
+    }
+    const current = readMapView(svg);
+    const bounds = svg.viewBox.baseVal;
+    const [x, y] = (correct && point) || project(question.place.lon, question.place.lat);
+    mapView = x > bounds.x + 28 && x < bounds.x + bounds.width - 28 &&
+      y > bounds.y + 18 && y < bounds.y + bounds.height - 18 ? current : focusMap(480, 230, 1);
+  }
+  session.response = { correct, answer, point, mapView };
   if (session.quick) session.attempts.push({ key: question.key, answer });
   if (!correct) repeatMiss(session.keys, session.index, session.repeated);
   persist();
@@ -475,8 +506,8 @@ function nextQuestion() {
 main.addEventListener('click', event => {
   const target = event.target.closest('button, [data-answer], [data-country], [data-map-answer]');
   if (!target) return;
-  if (target.hasAttribute('data-answer')) grade(target.dataset.answer);
-  else if (target.hasAttribute('data-map-answer')) grade(target.dataset.mapAnswer, true);
+  if (target.hasAttribute('data-answer')) grade(target.dataset.answer, target.ownerSVGElement ? target : null, event);
+  else if (target.hasAttribute('data-map-answer')) grade(target.dataset.mapAnswer, target, event);
   else if (target.hasAttribute('data-next')) nextQuestion();
   else if (target.hasAttribute('data-review') && session?.done && session.quick) {
     session.reviewOpen = target.dataset.review === 'open';
@@ -535,7 +566,7 @@ main.addEventListener('click', event => {
 main.addEventListener('keydown', event => {
   if (event.target.matches('g[data-answer]') && ['Enter', ' '].includes(event.key)) {
     event.preventDefault();
-    grade(event.target.dataset.answer);
+    grade(event.target.dataset.answer, event.target);
   }
 });
 

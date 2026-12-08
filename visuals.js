@@ -53,7 +53,24 @@ function mapControls() {
     content + '</button>').join('') + '</div>';
 }
 
-export function worldMap(atlas, { mode = 'study', active = '', markers = [], view = worldView, showLabels = mode === 'atlas', crop = false, areaAnswer, correctAnswer = '' } = {}) {
+function mapTag([x, y], label, className, direction, vertical = -1) {
+  return '<g class="map-tag ' + className + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) +
+    ')" aria-hidden="true"><g class="map-symbol"><circle r="11"/><text text-anchor="' +
+    (direction > 0 ? 'start' : 'end') + '" x="' + direction * 16 + '" y="' + vertical * 15 + '">' +
+    escape(label) + '</text></g></g>';
+}
+
+function quizReveal({ point, guess, correct }, view) {
+  const middle = view.x + 480 / view.zoom;
+  const chooseSide = ([x, y], reverse = false) => [
+    (x < middle ? 1 : -1) * (reverse ? -1 : 1),
+    y < view.y + 55 / view.zoom ? 1 : -1,
+  ];
+  return (guess ? mapTag(guess, 'Your guess', 'guess-tag', ...chooseSide(guess)) : '') +
+    mapTag(point, correct ? 'Correct' : 'Answer', 'answer-tag', ...chooseSide(point, guess && Math.hypot(point[0] - guess[0], point[1] - guess[1]) < 80 / view.zoom));
+}
+
+export function worldMap(atlas, { mode = 'study', active = '', markers = [], view = worldView, showLabels = mode === 'atlas', crop = false, areaAnswer, mapFeedback } = {}) {
   if (!atlas) return '<p class="map-unavailable">Map unavailable. You can continue with the text options.</p>';
   const grid = '<path class="graticule" d="' + atlas.grid + '"/>';
   const features = atlas.countries.map((feature, index) => {
@@ -63,18 +80,19 @@ export function worldMap(atlas, { mode = 'study', active = '', markers = [], vie
       (mode === 'atlas' ? ' data-country="' + code + '" aria-label="' + escape(label) + '"' : '') +
       (answer ? ' data-map-answer="' + escape(answer) + '"' : '') + '/>';
   }).join('');
-  const labels = showLabels ? atlas.countries.map(([code, , label, x, y, rank]) =>
+  const labels = showLabels ? atlas.countries.filter(([code]) => !crop || code !== active).map(([code, , label, x, y, rank]) =>
     '<g transform="translate(' + x + ',' + y + ')"><text class="map-label rank-' + rank + (active === code ? ' map-label-active' : '') +
     '" text-anchor="middle" aria-hidden="true">' + escape(label) + '</text></g>').join('') : '';
-  const pins = markers.map((point, index) => {
+  const pins = (mapFeedback ? [] : markers).map((point, index) => {
     const [x, y] = project(point.lon, point.lat);
     const action = mode === 'quiz' ? ' data-answer="' + escape(point.name) + '" role="button" tabindex="0" aria-label="Map marker ' + (index + 1) + '"' : '';
-    return '<g class="map-pin' + (point.name === correctAnswer ? ' correct-pin' : '') + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"' + action + '>' +
+    return '<g class="map-pin" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"' + action + '>' +
       '<g class="map-symbol"><circle class="pin-halo" r="18"/><circle class="pin-dot" r="8"/>' +
-      (mode.startsWith('quiz') ? '<text text-anchor="middle" y="4">' + (index + 1) + '</text>' : '') + '</g></g>';
+      (mode.startsWith('quiz') ? '<text text-anchor="middle" y="4">' + (index + 1) + '</text>' : '') +
+      '</g></g>' + (crop ? mapTag([x, y], point.name, 'study-label', x > 780 ? -1 : 1) : '');
   }).join('');
   return '<svg class="world-map map-' + mode + '" viewBox="' + mapViewBox(view) + '" data-map-surface data-zoom="' + view.zoom +
     (crop ? '" data-crop-map=""' : '"') + ' tabindex="0" role="group" aria-label="' + (mode === 'quiz' ? 'Interactive quiz map with answer markers' : 'Equal Earth world map') +
     '. Use plus and minus to zoom, arrow keys to pan, and Home to reset."' +
-    ' xmlns="http://www.w3.org/2000/svg">' + grid + features + labels + pins + '</svg>' + mapControls();
+    ' xmlns="http://www.w3.org/2000/svg">' + grid + features + labels + pins + (mapFeedback ? quizReveal(mapFeedback, view) : '') + '</svg>' + mapControls();
 }

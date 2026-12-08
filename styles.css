@@ -489,12 +489,10 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 @media (hover: hover) {
   .map-quiz [data-map-answer]:hover { fill: #efd982; }
 }
-.map-quiz-answered .correct-pin .pin-dot { fill: #173a30; stroke: #f5d54d; stroke-width: 3px; }
 .map-instruction { margin: 0; color: var(--muted); font-size: .85rem; }
 @media (prefers-reduced-motion: no-preference) {
   [data-transition="card"] :is(.quick-copy, .question-heading) { animation: quiz-enter 190ms ease-out both; }
   [data-transition="feedback"] .feedback { animation: quiz-enter 180ms ease-out both; }
-  [data-transition="feedback"] .correct-pin .map-symbol { animation: answer-pulse 330ms ease-out both; }
   [data-transition="result"] :is(.score-sheet, .result-stats) { animation: quiz-enter 220ms ease-out both; }
   .button, .choice { transition: background-color 130ms, transform 130ms; }
   .button:active, .choice:active { transform: translateY(2px); }
@@ -520,3 +518,29 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 .review-correct, .review-guess { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .review-correct { font-size: 1rem; line-height: 1.2; }
 .review-back { width: 100%; margin-top: 8px; }
+
+.quick-card .quick-skill { margin: 0 0 3px; }
+.quick-flag .quiz-flag { min-height: clamp(105px, 28dvh, 238px); background: #e6eddf; }
+.quick-flag .quiz-flag-image { width: clamp(100px, 25dvh, 215px); }
+.round-takeaway { margin: 8px 0 0; font-weight: 650; color: var(--deep); }
+.map-tag { pointer-events: none; }
+.map-tag circle { fill: #173a30; stroke: #fff9dc; stroke-width: 3px; }
+.map-tag text { fill: #173a30; stroke: #fff9dc; stroke-width: 5px; paint-order: stroke; font: 800 29px var(--sans); }
+.map-tag.guess-tag circle { fill: #a3412d; }
+.map-tag.guess-tag text { fill: #8d3525; }
+.map-tag.answer-tag circle { fill: #173a30; stroke: #f5d54d; }
+.map-tag.study-label circle { display: none; }
+@media (min-height: 590px) {
+  .quick-country .map-frame .world-map { height: clamp(190px, calc(100dvh - 400px), 325px); }
+  .quick-capital .map-frame .world-map { height: clamp(110px, 24dvh, 185px); }
+}
+@media (max-height: 490px) and (min-width: 580px) {
+  .quick-result .round-score { font-size: 3.5rem; }
+  .round-takeaway { margin-top: 3px; font-size: .85rem; }
+  .quick-result .score-sheet { padding-block: 3px; }
+  .quick-result .round-next { margin-top: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-transition="feedback"] .answer-tag .map-symbol { animation: answer-pulse 300ms ease-out both; }
+  [data-transition="feedback"] .guess-tag + .answer-tag .map-symbol { animation-delay: 105ms; }
+}
