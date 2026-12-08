@@ -105,27 +105,29 @@ function placeDetails(place, kind) {
     '<p class="place-fact">' + facts[factTab] + '</p>';
 }
 
-function placeMap(place, kind) {
+function placeMap(place, kind, crop = false) {
   const view = kind === 'country' ? focusMap(...project(place.lon, place.lat)) : undefined;
-  return worldMap(atlas, { active: kind === 'country' ? place.id : '', markers: [place], view });
+  return worldMap(atlas, { active: kind === 'country' ? place.id : '', markers: [place], view, showLabels: kind === 'country', crop });
+}
+
+function roundProgress(label, index, count) {
+  return '<div class="round-progress"><span>' + label + ' · ' + (index + 1) + ' of ' + count + '</span>' +
+    '<div class="round-segments" aria-hidden="true">' +
+    Array.from({ length: count }, (_, step) => '<span' + (step <= index ? ' class="filled"' : '') + '></span>').join('') +
+    '</div></div>';
 }
 
 function renderQuick() {
   const keys = quickKeys(progress.quickCompleted);
   const { kind, place } = questions[keys[studyIndex]];
   const last = studyIndex === keys.length - 1;
-  const detail = {
-    country: ['Find it on the map', place.hint],
-    capital: ['Remember the capital', place.capitalFact],
-    flag: ['Recognize the flag', place.flagHint],
-  }[kind];
-  return '<section class="quick-session">' +
-    heading('Quick start', 'Read each card, then answer a short quiz on what you just learned.') +
-    '<p class="quick-step"><strong>Training</strong><span>Card ' + (studyIndex + 1) + ' of ' + keys.length + '</span></p>' +
-    '<article class="panel quick-card"><div class="panel-body"><p class="quick-skill">' + detail[0] +
-    '</p><h2 id="quick-card-title" tabindex="-1">' + place.name + '</h2><p class="quick-fact">' + detail[1] + '</p></div>' +
+  const detail = { country: place.hint, capital: place.capitalFact, flag: place.flagHint }[kind];
+  return '<section class="quick-session quick-training">' +
+    roundProgress('Learn', studyIndex, keys.length) +
+    '<article class="quick-card"><div class="quick-copy">' +
+    '<h1 id="quick-card-title" tabindex="-1">' + place.name + '</h1><p class="quick-fact">' + detail + '</p></div>' +
     (kind === 'flag' ? '<div class="quiz-flag">' + flagImage(place, 'Flag of ' + place.name, 'quiz-flag-image') + '</div>' :
-      '<div class="map-frame">' + placeMap(place, 'country') + '</div>') + '</article>' +
+      '<div class="map-frame">' + placeMap(place, 'country', true) + '</div>') + '</article>' +
     '<div class="action-row quick-actions">' +
     (studyIndex ? '<button class="button secondary" type="button" data-quick-card="' + (studyIndex - 1) + '">' + icon('back', 18) + ' Previous</button>' : '') +
     (last ? button('Start quiz', '#practice/quick-' + progress.quickCompleted, 'arrow', 'primary push') :
@@ -251,7 +253,7 @@ function startSession(id) {
   } else {
     return null;
   }
-  return { id, day, title, home, lesson, destination, quick, quickNumber, keys, index: 0, repeated: new Set(), correct: 0, xp: 0 };
+  return { id, day, title, home, lesson, destination, quick, quickNumber, keys, index: 0, repeated: new Set(), attempts: [], correct: 0, xp: 0 };
 }
 
 function answerPrompt(question) {
@@ -268,6 +270,40 @@ function questionHint(question) {
   return question.place.hint;
 }
 
+function renderQuickResult(active) {
+  if (active.reviewIndex !== undefined) {
+    const index = active.reviewIndex;
+    const attempt = active.attempts[index];
+    const question = questions[attempt.key];
+    return '<section class="quick-session answer-review">' + roundProgress('Review', index, active.attempts.length) +
+      '<h1 id="review-title" tabindex="-1">Review answers</h1><div class="panel panel-body">' +
+      '<h2>' + answerPrompt(question) + '</h2><p class="review-answer"><strong>Correct answer</strong> ' +
+      escape(question.answer) + '</p><p class="review-answer"><strong>Your answer</strong> ' +
+      escape(attempt.answer) + '</p></div><div class="pager">' +
+      '<button class="button secondary" data-review="' + (index - 1) + '"' + (index === 0 ? ' disabled' : '') + '>Previous</button>' +
+      '<button class="hint-button" data-review="back">Back to results</button>' +
+      '<button class="button secondary" data-review="' + (index + 1) + '"' + (index + 1 === active.attempts.length ? ' disabled' : '') +
+      '>Next</button></div></section>';
+  }
+  const days = streak(progress);
+  return '<section class="quick-session quick-result"><div class="score-sheet"><h1 id="quick-result-title" tabindex="-1">Quick quiz complete</h1>' +
+    '<strong class="round-score">' + active.correct + '/' + active.attempts.length + '</strong><span class="round-score-label">Correct answers</span>' +
+    '<div class="round-totals"><div><strong>' + active.xp + ' XP</strong><span>Earned</span></div><div><strong>' +
+    days + (days === 1 ? ' day' : ' days') + '</strong><span>Streak</span></div></div></div>' +
+    button('Next round', '#quick', 'arrow', 'primary round-next') +
+    '<button class="hint-button review-link" data-review="0">Review answers</button></section>';
+}
+
+function quizMapView(markers) {
+  const coordinates = markers.map(place => project(place.lon, place.lat));
+  const xs = coordinates.map(([x]) => x);
+  const ys = coordinates.map(([, y]) => y);
+  const [left, right] = [Math.min(...xs), Math.max(...xs)];
+  const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+  const zoom = Math.max(1, Math.min(4, 760 / (right - left + 24), 335 / (bottom - top + 24)));
+  return focusMap((left + right) / 2, (top + bottom) / 2, zoom);
+}
+
 function renderPractice(active) {
   if (!active.keys.length) {
     const daily = active.id === 'daily';
@@ -275,10 +311,11 @@ function renderPractice(active) {
       'You’re caught up. Keep learning and come back when more cards are due.', ['Learning path', '#learn']) + '</div>';
   }
   if (active.done) {
+    if (active.quick) return renderQuickResult(active);
     return '<section class="narrow panel panel-body result"><span class="tile-icon yellow">' + icon('trophy', 34) +
       '</span><h1>Practice complete</h1><p>' + active.title + '</p><div class="result-stats"><div><strong>' + active.correct + ' / ' +
       active.keys.length + '</strong><span>Correct answers</span></div><div><strong>+' + active.xp +
-      '</strong><span>XP earned</span></div></div><div class="action-row">' + (active.quick ? button('Next quick session', '#quick') : button('Keep learning', '#learn')) +
+      '</strong><span>XP earned</span></div></div><div class="action-row">' + button('Keep learning', '#learn') +
       button('View progress', '#progress', '', 'secondary') + '</div></section>';
   }
   const question = questions[active.keys[active.index]];
@@ -289,14 +326,20 @@ function renderPractice(active) {
   const showQuestion = !active.hintVisible || Boolean(active.response);
   const answered = Boolean(active.response);
   const percent = Math.floor(active.index / active.keys.length * 100);
-  return '<div class="narrow practice"><div class="practice-toolbar"><a class="back-link" href="' + active.home + '">' + icon('back', 18) + ' Exit quiz</a>' +
-    '<div class="practice-meta"><strong>' + active.title + '</strong><span>Question ' + (active.index + 1) + ' of ' + active.keys.length +
-    '</span></div></div><div class="progress-track" role="progressbar" aria-label="Questions answered" aria-valuenow="' + percent +
-    '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + percent + '%"></span></div>' +
-    '<section class="panel quiz-card"><div class="panel-body"><h1 id="question-title" tabindex="-1">' + (onMap && !mapQuestion ? 'Which description fits ' + question.place.name + '?' : answerPrompt(question)) + '</h1>' +
-    '</div>' +
+  const prompt = onMap && !mapQuestion ? 'Which description fits ' + question.place.name + '?' :
+    active.quick && mapQuestion ? 'Find ' + question.place.name + '.' : answerPrompt(question);
+  const exit = '<a class="back-link" href="' + active.home + '">' + icon('back', 18) + ' Exit quiz</a>';
+  const toolbar = active.quick ? '<div class="quick-quiz-top">' +
+    roundProgress('Quiz', active.index, active.keys.length) + exit + '</div>' :
+    '<div class="practice-toolbar">' + exit + '<div class="practice-meta"><strong>' + active.title + '</strong><span>Question ' +
+    (active.index + 1) + ' of ' + active.keys.length + '</span></div></div>' +
+    '<div class="progress-track" role="progressbar" aria-label="Questions answered" aria-valuenow="' + percent +
+    '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + percent + '%"></span></div>';
+  return '<div class="narrow practice' + (active.quick ? ' quick-session quick-quiz' : '') + '">' + toolbar +
+    '<section class="panel quiz-card"><div class="panel-body question-heading"><h1 id="question-title" tabindex="-1">' + prompt + '</h1></div>' +
     (showQuestion && mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
       mode: answered ? 'quiz-answered' : 'quiz', active: answered && question.kind === 'country' ? question.place.id : '', markers,
+      view: active.quick ? quizMapView(markers) : undefined,
     }) + '</div>' : showQuestion && question.kind === 'flag' ? '<div class="quiz-flag">' +
       flagImage(question.place, question.place.flagHint, 'quiz-flag-image') + '</div>' : '') +
     '<div class="panel-body">' + (answered || !showQuestion ? '' : '<div class="choices' + (mapQuestion ? ' map-choices' : '') + '">' +
@@ -337,9 +380,9 @@ function render() {
     page === 'lesson' || page === 'practice' ? 'learn' : page;
   nav.innerHTML = routes.map(([key, label, glyph]) =>
     '<a href="#' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' + icon(glyph, 19) + '<span>' + label + '</span></a>').join('');
-  headerStats.innerHTML = '<a href="#progress" title="Current streak">' + icon('flame', 20) + '<span>' + streak(progress) +
-    '<span class="stat-unit"> days</span></span></a><a href="#progress" title="Total experience">' + icon('bolt', 18) +
-    '<span>' + progress.xp + '<span class="stat-unit"> XP</span></span></a>';
+  const days = streak(progress);
+  headerStats.innerHTML = '<a href="#progress" title="View progress">' + days +
+    '<span class="stat-unit">-day streak</span></a>';
   let view;
   if (page === 'lesson') {
     const lesson = lessons.find(item => item.id === id);
@@ -366,6 +409,7 @@ function grade(answer) {
   session.correct += Number(correct);
   session.xp += progress.xp - before;
   session.response = { correct, answer };
+  if (session.quick) session.attempts.push({ key: question.key, answer });
   if (!correct) repeatMiss(session.keys, session.index, session.repeated);
   persist();
   render();
@@ -402,7 +446,12 @@ main.addEventListener('click', event => {
   if (!target) return;
   if (target.hasAttribute('data-answer')) grade(target.dataset.answer);
   else if (target.hasAttribute('data-next')) nextQuestion();
-  else if (target.hasAttribute('data-map-mode')) {
+  else if (target.hasAttribute('data-review') && session?.done && session.quick) {
+    const index = target.dataset.review;
+    session.reviewIndex = index === 'back' ? undefined : Number(index);
+    render();
+    main.querySelector(index === 'back' ? '#quick-result-title' : '#review-title').focus();
+  } else if (target.hasAttribute('data-map-mode')) {
     session.textClues = !session.textClues;
     render();
     main.querySelector('[data-map-mode]').focus();

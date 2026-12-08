@@ -53,13 +53,13 @@ function mapControls() {
     content + '</button>').join('') + '</div>';
 }
 
-export function worldMap(atlas, { mode = 'study', active = '', markers = [], view = worldView } = {}) {
+export function worldMap(atlas, { mode = 'study', active = '', markers = [], view = worldView, showLabels = mode === 'atlas', crop = false } = {}) {
   if (!atlas) return '<p class="map-unavailable">Map unavailable. You can continue with the text options.</p>';
   const grid = '<path class="graticule" d="' + atlas.grid + '"/>';
   const features = atlas.countries.map(([code, shape, label], index) =>
     '<path class="land shade-' + index % 5 + (code === active ? ' active-land' : '') + '" d="' + shape + '"' +
     (mode === 'atlas' ? ' data-country="' + code + '" aria-label="' + escape(label) + '"' : '') + '/>').join('');
-  const labels = mode === 'atlas' ? atlas.countries.map(([code, , label, x, y, rank]) =>
+  const labels = showLabels ? atlas.countries.map(([code, , label, x, y, rank]) =>
     '<g transform="translate(' + x + ',' + y + ')"><text class="map-label rank-' + rank + (active === code ? ' map-label-active' : '') +
     '" text-anchor="middle" aria-hidden="true">' + escape(label) + '</text></g>').join('') : '';
   const pins = markers.map((point, index) => {
@@ -70,7 +70,7 @@ export function worldMap(atlas, { mode = 'study', active = '', markers = [], vie
       (mode.startsWith('quiz') ? '<text text-anchor="middle" y="4">' + (index + 1) + '</text>' : '') + '</g></g>';
   }).join('');
   return '<svg class="world-map map-' + mode + '" viewBox="' + mapViewBox(view) + '" data-map-surface data-zoom="' + view.zoom +
-    '" tabindex="0" role="group" aria-label="' + (mode === 'quiz' ? 'World map with numbered answer markers' : 'Equal Earth world map') +
+    (crop ? '" data-crop-map=""' : '"') + ' tabindex="0" role="group" aria-label="' + (mode === 'quiz' ? 'World map with numbered answer markers' : 'Equal Earth world map') +
     '. Use plus and minus to zoom, arrow keys to pan, and Home to reset."' +
     ' xmlns="http://www.w3.org/2000/svg">' + grid + features + labels + pins + '</svg>' + mapControls();
 }

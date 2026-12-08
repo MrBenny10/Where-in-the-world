@@ -42,6 +42,7 @@ export function connectMap(root) {
   function display(next) {
     view = next;
     svg.setAttribute('viewBox', mapViewBox(view));
+    if (svg.hasAttribute('data-crop-map')) svg.setAttribute('preserveAspectRatio', view.zoom > 1 ? 'xMidYMid slice' : 'xMidYMid meet');
     svg.style.setProperty('--map-inverse-zoom', 1 / view.zoom);
     svg.dataset.zoom = String(view.zoom);
     svg.dataset.labelDetail = view.zoom >= 7 ? 'local' : view.zoom >= 3 ? 'regional' : 'world';
