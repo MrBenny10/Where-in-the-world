@@ -3,7 +3,7 @@ import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, shuffle, streak,
 } from './learning.js?v=lesson-order';
-import { escape, icon, project, worldMap } from './visuals.js?v=share-results';
+import { escape, icon, project, worldMap } from './visuals.js?v=review-cards';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
 import { celebrate, clearConfetti } from './confetti.js?v=confetti-fade';
@@ -361,32 +361,60 @@ function questionHint(question) {
   return question.place.hint;
 }
 
-function renderQuickReview(attempts) {
+function renderQuickReview(active) {
   const firstAttempts = new Map();
   const correctKeys = new Set();
-  for (const { key, answer } of attempts) {
+  for (const { key, answer } of active.attempts) {
     if (!firstAttempts.has(key)) firstAttempts.set(key, answer);
     if (answer === questions[key].answer) correctKeys.add(key);
   }
-  const rows = [...firstAttempts].map(([key, guess]) => {
-    const { kind, place, answer } = questions[key];
-    const correct = guess === answer;
-    const recovered = !correct && correctKeys.has(key);
-    const status = correct ? 'Correct' : recovered ? 'Correct on retry' : 'Missed';
-    const label = kind === 'capital' ? 'Capital of ' + place.name : kind === 'flag' ? 'Flag' : 'Map location';
-    return '<li class="review-row"><span class="review-topic">' + escape(label) + '</span>' +
-      '<span class="review-status ' + (correct || recovered ? 'review-right' : 'review-missed') + '">' +
-      (correct || recovered ? icon('check', 15) : '') + status + '</span>' +
-      '<strong class="review-correct">' + (correct ? '' : 'Answer: ') + escape(answer) + '</strong>' +
-      (correct ? '' : '<span class="review-guess">You guessed ' + escape(guess) + '</span>') + '</li>';
-  }).join('');
-  return '<section class="quick-session answer-review"><h1 id="review-title" tabindex="-1">Review answers</h1>' +
-    '<ul class="panel review-list">' + rows + '</ul>' +
-    '<button class="button primary review-back" type="button" data-review="back">Back to results</button></section>';
+  const index = active.reviewIndex;
+  const total = firstAttempts.size;
+  const [key, guess] = [...firstAttempts][index];
+  const { kind, place, answer } = questions[key];
+  const correct = guess === answer;
+  const recovered = !correct && correctKeys.has(key);
+  const status = correct ? 'Correct' : recovered ? 'Correct on retry' : 'Missed';
+  const label = kind === 'capital' ? 'Capital of ' + place.name : kind === 'flag' ? 'Flag' : 'Map location';
+  const region = countryRegions.find(([code]) => code === place.region)?.[1];
+  const marker = kind === 'capital'
+    ? { name: answer, coordinates: project(...capitalCoordinates[place.id]) }
+    : place;
+  const [x, y] = marker.coordinates ?? project(place.lon, place.lat);
+  const view = focusMap(x, y, 3.8, { width: 960, height: 460, margin: 120 });
+  return '<section class="quick-session answer-review"><div class="review-heading">' +
+    '<h1 id="review-title" tabindex="-1">Review answers</h1><span>' + (index + 1) + ' of ' + total + '</span></div>' +
+    '<article class="panel review-card" aria-labelledby="review-place">' +
+    '<div class="review-meta"><span class="review-topic">' + escape(label) + '</span>' +
+    '<span class="review-status ' + (correct || recovered ? 'review-right' : 'review-missed') + '">' +
+    (correct || recovered ? icon('check', 15) : '') + status + '</span></div>' +
+    '<div class="review-identity"><div><h2 id="review-place" tabindex="-1">' + escape(place.name) +
+    '</h2><p>' + escape(region) + '</p></div>' + flagImage(place, 'Flag of ' + place.name) + '</div>' +
+    (atlas ? '<div class="map-frame">' + worldMap(atlas, { mode: 'review', active: place.id, markers: [marker],
+      view, showLabels: true }) + '</div>' : '') +
+    '<div class="review-facts"><p>' + (kind === 'capital' && !correct ? 'Correct answer' : 'Capital') +
+    ' <strong>' + escape(place.capital) + '</strong></p>' +
+    (correct ? '' : '<p class="review-guess">You guessed ' + escape(guess) + '</p>') +
+    '<p>' + escape(place.hint) + '</p></div></article>' +
+    '<div class="review-actions"><button class="button secondary" type="button" data-review="back">Back to results</button>' +
+    '<button class="button secondary" type="button" data-review-step="-1" aria-label="Previous answer"' +
+    (index === 0 ? ' disabled' : '') + '>' + icon('back', 20) + '</button>' +
+    '<button class="button primary" type="button" data-review-step="1"' +
+    (index === total - 1 ? ' disabled' : '') + '>Next answer ' + icon('arrow', 18) + '</button></div></section>';
+}
+
+function stepReview(direction) {
+  if (!session?.reviewOpen) return;
+  const last = new Set(session.attempts.map(({ key }) => key)).size - 1;
+  const index = session.reviewIndex + direction;
+  if (index < 0 || index > last) return;
+  session.reviewIndex = index;
+  render('card');
+  main.querySelector('#review-place').focus({ preventScroll: true });
 }
 
 function renderQuickResult(active) {
-  if (active.reviewOpen) return renderQuickReview(active.attempts);
+  if (active.reviewOpen) return renderQuickReview(active);
   const days = streak(progress);
   const learned = active.attempts.map(({ key, answer }) => questions[key].answer === answer ? questions[key] : null)
     .find(question => question?.kind === 'country');
@@ -537,7 +565,7 @@ function currentRoute() {
 function render(transition = '') {
   const [page, id] = currentRoute();
   document.body.dataset.route = page;
-  const current = page === 'practice' && id?.startsWith('quick-') ? 'quick' :
+  const current = (page === 'practice' && id?.startsWith('quick-')) || page === 'review-preview' ? 'quick' :
     page === 'lesson' || page === 'practice' ? 'learn' : page;
   nav.innerHTML = routes.map(([key, label, glyph]) =>
     '<a href="#' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' + icon(glyph, 19) + '<span>' + label + '</span></a>').join('');
@@ -547,6 +575,20 @@ function render(transition = '') {
   if (page === 'lesson') {
     const lesson = lessons.find(item => item.id === id);
     if (lesson) view = renderLesson(lesson);
+  } else if (page === 'review-preview') {
+    session ??= {
+      quick: true, done: true, reviewOpen: true, reviewIndex: 0,
+      attempts: [
+        { key: 'country:BF', answer: 'Burkina Faso' },
+        { key: 'flag:KH', answer: 'Cambodia' },
+        { key: 'capital:BI', answer: 'Bujumbura' },
+        { key: 'capital:BI', answer: 'Gitega' },
+      ],
+    };
+    view = session.reviewOpen ? renderQuickReview(session) :
+      '<section class="quick-session"><h1 id="quick-result-title" tabindex="-1">Review preview</h1>' +
+      '<p>Try the review cards with sample answers.</p>' +
+      '<button class="button primary" type="button" data-review="open">Review answers</button></section>';
   } else if (page === 'practice') {
     if (!session || session.id !== id) session = startSession(id);
     if (session) view = renderPractice(session);
@@ -626,6 +668,26 @@ function nextQuestion() {
   }
 }
 
+let reviewSwipe;
+main.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.pointerType !== 'touch' || !event.target.closest('.review-card')) return;
+  reviewSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY, card: event.target.closest('.review-card') };
+});
+main.addEventListener('pointercancel', () => { reviewSwipe = undefined; });
+main.addEventListener('pointerup', event => {
+  if (reviewSwipe?.id !== event.pointerId) return;
+  const { x, y, card } = reviewSwipe;
+  reviewSwipe = undefined;
+  if (!card.isConnected) return;
+  const dx = event.clientX - x;
+  if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(event.clientY - y) * 1.35) stepReview(dx < 0 ? 1 : -1);
+});
+main.addEventListener('keydown', event => {
+  if (!event.target.closest('.answer-review') || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  stepReview(event.key === 'ArrowRight' ? 1 : -1);
+});
+
 main.addEventListener('click', event => {
   const target = event.target.closest('button, [data-answer], [data-country], [data-map-answer]');
   if (!target) return;
@@ -643,8 +705,11 @@ main.addEventListener('click', event => {
   }
   else if (target.hasAttribute('data-review') && session?.done && session.quick) {
     session.reviewOpen = target.dataset.review === 'open';
+    session.reviewIndex = 0;
     render();
     main.querySelector(session.reviewOpen ? '#review-title' : '#quick-result-title').focus();
+  } else if (target.hasAttribute('data-review-step')) {
+    stepReview(Number(target.dataset.reviewStep));
   } else if (target.hasAttribute('data-map-mode')) {
     session.textClues = !session.textClues;
     render();

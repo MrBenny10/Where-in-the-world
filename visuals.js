@@ -92,6 +92,11 @@ export function worldMap(atlas, { mode = 'study', active = '', markers = [], vie
       (mode.startsWith('quiz') ? '<text text-anchor="middle" y="4">' + (index + 1) + '</text>' : '') +
       '</g></g>' + (markerLabels ? mapTag([x, y], point.name, 'study-label', x > 780 ? -1 : 1) : '');
   }).join('');
+  if (mode === 'review') {
+    return '<svg class="world-map map-review" viewBox="' + mapViewBox(view) +
+      '" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map showing ' + escape(markers[0].name) +
+      '" xmlns="http://www.w3.org/2000/svg">' + grid + features + labels + pins + '</svg>';
+  }
   return '<svg class="world-map map-' + mode + '" viewBox="' + mapViewBox(view) + '" data-map-surface data-zoom="' + view.zoom +
     (crop ? '" data-crop-map=""' : '"') + ' tabindex="0" role="group" aria-label="' + (mode === 'quiz' ? 'Interactive quiz map with answer markers' : 'Equal Earth world map') +
     '. Use plus and minus to zoom, arrow keys to pan, and Home to reset."' +

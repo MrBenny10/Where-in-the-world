@@ -510,17 +510,33 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
   }
 }
 
-.review-list { margin: 0; padding: 0; list-style: none; }
-.review-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 9px 12px; }
-.review-row + .review-row { border-top: 1px solid var(--border); }
+.review-heading, .review-meta, .review-identity { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-heading > span { flex: none; font-size: .82rem; font-weight: 700; }
+.review-card { overflow: hidden; touch-action: pan-y pinch-zoom; }
+.review-meta { border-bottom: 1px solid var(--border); padding: 7px 12px; }
 .review-topic, .review-status, .review-guess { font-size: .8rem; line-height: 1.25; }
-.review-topic, .review-guess { color: var(--muted); }
+.review-topic, .review-guess, .review-identity p { color: var(--muted); }
 .review-status { display: inline-flex; align-items: center; gap: 3px; font-weight: 750; }
 .review-right { color: var(--green); }
 .review-missed { color: #903f28; }
-.review-correct, .review-guess { grid-column: 1 / -1; overflow-wrap: anywhere; }
-.review-correct { font-size: 1rem; line-height: 1.2; }
-.review-back { width: 100%; margin-top: 8px; }
+.review-identity, .review-facts { padding: 8px 12px; }
+.review-identity h2 { margin: 0; font: 800 clamp(1.4rem, 5vw, 2.15rem)/1.05 var(--display); }
+.review-identity p, .review-facts p { margin: 0; }
+.review-identity img { flex: none; object-fit: contain; }
+.review-card .map-frame { border-radius: 0; }
+.review-card .world-map { height: clamp(105px, 27dvh, 232px); }
+.map-review .active-land { fill: var(--accent); stroke: var(--deep); }
+.map-review .map-symbol { transform: scale(.36); }
+.map-review .map-label:is(.rank-1,.rank-2) { display: inline; font-size: 7px; stroke-width: 1.2px; }
+.review-facts { display: grid; gap: 3px; font-size: .88rem; line-height: 1.25; }
+.review-actions { display: grid; grid-template-columns: 1fr auto 1fr; gap: 5px; margin-top: 8px; }
+.review-actions .button { padding-inline: 7px; font-size: .84rem; }
+.review-actions [data-review-step="-1"] { min-width: 44px; }
+.review-actions button:disabled { opacity: .42; cursor: default; }
+@media (max-height: 480px) {
+  .review-card .world-map { height: 88px; }
+  .review-identity, .review-facts { padding-block: 4px; }
+}
 
 .quick-card .quick-skill { margin: 0 0 3px; }
 .quick-flag .quiz-flag { min-height: clamp(105px, 28dvh, 238px); background: #e6eddf; }
