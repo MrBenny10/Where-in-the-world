@@ -102,7 +102,7 @@ function draw(now) {
       if (piece.y >= landingLine - piece.depth && piece.vy > 0) {
         if (piece.x < 0 || piece.x > width) return false;
         if (piece.mini) {
-          floor.push({ ...piece, fraction: piece.x / width });
+          floor.push({ ...piece, fraction: piece.x / width, landedAt: now });
           if (floor.length > MAX_FLOOR_PIECES) floor.shift();
           return false;
         }
@@ -119,11 +119,16 @@ function draw(now) {
     context.globalAlpha = 1;
     return true;
   });
-  for (const piece of floor) paint(piece, piece.fraction * width, landingLine - piece.depth, true);
-  if (field.pieces.length) {
+  field.floor = floor.filter(piece => {
+    const elapsed = now - piece.landedAt;
+    if (elapsed >= 3800) return false;
+    context.globalAlpha = Math.min(1, (3800 - elapsed) / 800);
+    paint(piece, piece.fraction * width, landingLine - piece.depth, true);
+    context.globalAlpha = 1;
+    return true;
+  });
+  if (field.pieces.length || field.floor.length) {
     frame = requestAnimationFrame(draw);
-  } else if (floor.length) {
-    field.lastFrame = undefined;
   } else {
     clearConfetti();
   }

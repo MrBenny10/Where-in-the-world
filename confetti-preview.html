@@ -13,7 +13,7 @@
     <section class="quick-session">
       <div class="page-heading">
         <h1>Test the confetti</h1>
-        <p>Tap the burst a few times to build up the confetti floor. This page does not affect your progress.</p>
+        <p>Tap the burst to see the confetti settle and fade. This page does not affect your progress.</p>
       </div>
       <div class="panel panel-body">
         <div class="action-row">
@@ -23,11 +23,11 @@
         <button class="hint-button" type="button" id="clear-floor">Clear confetti</button>
         <p id="motion-status" role="status" hidden></p>
       </div>
-      <a class="text-link" href="./?v=confetti-nav-edge#quick">Back to the game</a>
+      <a class="text-link" href="./?v=confetti-fade#quick">Back to the game</a>
     </section>
   </main>
   <script type="module">
-    import { celebrate, clearConfetti } from './confetti.js?v=confetti-nav-edge';
+    import { celebrate, clearConfetti } from './confetti.js?v=confetti-fade';
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const status = document.querySelector('#motion-status');
