@@ -26,7 +26,7 @@ let atlasView;
 let mapTab = 'country';
 let learnTab = 'basics';
 let progressTab = 'stats';
-let placeTab = location.hash.startsWith('#lesson/') ? 'details' : 'map';
+let placeTab = 'map';
 let listPage = 0;
 let factTab = 'capital';
 let aboutTab = 'data';
@@ -164,21 +164,41 @@ function renderLesson(lesson) {
   const collection = collections[lesson.kind] ?? countries;
   const place = collection.find(item => item.id === ids[studyIndex]);
   const country = Boolean(place.capital);
-  return '<div class="narrow study-view"><div class="study-top">' +
+  const last = studyIndex === ids.length - 1;
+  const clue = lesson.kind === 'flag' ? place.flagHint : country ? place.hint : place.fact || place.hint;
+  const capital = country && hasCapitalContext(place) ? place.capitalFact : '';
+  const mapPlace = lesson.kind === 'capital'
+    ? { ...place, name: place.capital, lon: capitalCoordinates[place.id][0], lat: capitalCoordinates[place.id][1] }
+    : place;
+  return '<section class="quick-session lesson-journey"><div class="study-top">' +
     '<a class="back-link" href="#learn">' + icon('back', 18) + ' Learning path</a>' +
-    '<select id="study-place" aria-label="Study card">' + ids.map((_, index) =>
-      '<option value="' + index + '"' + (index === studyIndex ? ' selected' : '') + '>Place ' + (index + 1) +
-      ' of ' + ids.length + '</option>').join('') + '</select></div>' +
-    '<div class="page-heading"><h1>' + lesson.title + '</h1></div>' +
-    tabs('Study views', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) +
-    '<article class="panel study-card">' + (placeTab === 'map' ? '<div class="map-frame">' +
-      placeMap(place, country ? 'country' : lesson.kind) + '</div><div class="panel-body"><h2>' + place.name + '</h2><p>' +
-      place.hint + '</p></div>' : '<div class="panel-body">' + (country ? '' : '<h2>' + place.name + '</h2>') +
-      placeDetails(place, lesson.kind === 'region' ? 'country' : lesson.kind) + '</div>') +
-    '</article><div class="action-row study-actions">' +
+    '<span>' + escape(lesson.title) + '</span></div>' +
+    roundProgress('Place', studyIndex, ids.length) +
+    '<article class="panel study-card journey-card"><div class="journey-identity"><div>' +
+    '<h1 id="lesson-place-title" tabindex="-1">' + escape(place.name) + '</h1>' +
+    (country ? '<p>Capital · <strong>' + escape(place.capital) + '</strong></p>' : '') +
+    '</div>' + (country ? flagImage(place, 'Flag of ' + place.name) : '') + '</div>' +
+    (atlas ? '<div class="map-frame">' + placeMap(mapPlace, country ? 'country' : lesson.kind, country) + '</div>' : '') +
+    '<div class="journey-clue"><p>' + escape(clue) + '</p>' +
+    (capital && lesson.kind === 'capital' ? '<p>' + escape(capital) + '</p>' : '') + '</div></article>' +
+    '<div class="action-row study-actions">' +
     (studyIndex ? '<button class="button secondary" type="button" data-study="' + (studyIndex - 1) + '">Previous</button>' : '') +
-    (studyIndex < ids.length - 1 ? '<button class="button primary push" type="button" data-study="' + (studyIndex + 1) +
-      '">Next place</button>' : '') + button('Start quiz', '#practice/' + lesson.id, '', 'secondary') + '</div></div>';
+    (last ? button('Try a quick recall', '#practice/' + lesson.id, 'arrow', 'primary push') :
+      '<button class="button primary push" type="button" data-study="' + (studyIndex + 1) + '">Next place ' + icon('arrow', 18) + '</button>') +
+    '</div></section>';
+}
+
+function recallKeys(lesson, ids) {
+  const keys = lessonKeys(lesson, ids);
+  if (lesson.kind !== 'region') return keys.slice(0, 3);
+  const seen = new Set();
+  return ['country', 'flag', 'capital'].flatMap(kind => {
+    const options = keys.filter(key => questions[key].kind === kind);
+    const key = options.find(option => !seen.has(questions[option].place.id)) ?? options[0];
+    if (!key) return [];
+    seen.add(questions[key].place.id);
+    return [key];
+  });
 }
 
 function explorePickerOptions() {
@@ -328,8 +348,8 @@ function startSession(id) {
     keys = quickKeys(quickNumber);
     home = '#quick';
   } else if (lesson) {
-    title = lesson.title;
-    keys = lessonKeys(lesson, studyLesson?.id === id ? studyLesson.ids : shuffle(lesson.ids));
+    title = lesson.title + ' · Quick recall';
+    keys = recallKeys(lesson, studyLesson?.id === id ? studyLesson.ids : shuffle(lesson.ids));
     home = '#lesson/' + lesson.id;
   } else if (destination) {
     title = 'Travel practice · ' + destination.name;
@@ -727,8 +747,8 @@ main.addEventListener('click', event => {
     main.querySelector('#quick-card-title').focus();
   } else if (target.matches('[data-study]')) {
     studyIndex = Number(target.dataset.study);
-    render();
-    main.querySelector('#study-place').focus();
+    render('card');
+    main.querySelector('#lesson-place-title').focus({ preventScroll: true });
   } else if (target.matches('[data-page]')) {
     listPage = Number(target.dataset.page);
     render();
@@ -792,8 +812,6 @@ main.addEventListener('change', event => {
     // Keep the native picker mounted while iOS dismisses its menu.
     updateTravelDestination();
     return;
-  } else if (event.target.id === 'study-place') {
-    studyIndex = Number(event.target.value);
   } else if (event.target.id === 'place-select') {
     mapSelection = event.target.value;
     atlasView = undefined;
@@ -819,7 +837,7 @@ window.addEventListener('hashchange', () => {
   factTab = 'capital';
   atlasView = undefined;
   listPage = 0;
-  placeTab = route === 'lesson' ? 'details' : 'map';
+  placeTab = 'map';
   session = null;
   studyIndex = 0;
   render('card');

@@ -641,3 +641,22 @@ body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; m
 
 .confetti-layer { position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
 .confetti-layer span { position: absolute; }
+
+.lesson-journey .study-top { margin-bottom: 7px; gap: 8px; }
+.lesson-journey .study-top span { font-size: .78rem; color: var(--muted); font-weight: 700; text-align: right; }
+.lesson-journey .round-progress { margin-bottom: 8px; }
+.journey-identity { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; }
+.journey-identity h1 { font: 800 clamp(1.55rem, 6vw, 2.65rem)/1.02 var(--display); }
+.journey-identity p, .journey-clue p { margin: 0; line-height: 1.28; }
+.journey-identity .flag { flex: none; object-fit: contain; }
+.journey-card .map-frame .world-map { height: clamp(105px, 28dvh, 240px); }
+.journey-clue { padding: 8px 12px; font-size: .88rem; }
+.journey-clue p + p { margin-top: 4px; }
+.lesson-journey .study-actions { flex-wrap: nowrap; margin-top: 8px; }
+@media (max-height: 490px) and (min-width: 580px) {
+  .journey-card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+  .journey-card .map-frame { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-transition="card"] .journey-card { animation: quiz-enter 190ms ease-out both; }
+}
