@@ -79,7 +79,8 @@ function pagedList(items, renderItem, label, size = 3) {
 let countryRegion = 'AF';
 
 function countryLessonList() {
-  return pagedList(lessons.filter(lesson => lesson.groupRegion === countryRegion), lessonCard, 'Country lesson', 2);
+  const matches = lessons.filter(lesson => lesson.groupRegion === countryRegion);
+  return '<div class="lesson-list">' + matches.map(lessonCard).join('') + '</div>';
 }
 
 function renderLearn() {
