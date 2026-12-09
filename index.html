@@ -19,8 +19,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Where in the World?</title>
   <link rel="icon" href="./compass.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=lesson-journey">
-  <script type="module" src="./app.js?v=scroll-lesson-lists"></script>
+  <link rel="stylesheet" href="./styles.css?v=onboarding">
+  <script type="module" src="./app.js?v=onboarding"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -34,6 +34,25 @@
   <main class="shell" id="content" tabindex="-1">
     <p>Loading your learning path…</p>
   </main>
+  <dialog id="settings" class="settings-dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <label class="settings-option"><input id="onboarding-enabled" type="checkbox"> Show onboarding tips</label>
+    <button class="button secondary" type="button" data-tour-replay>Replay interface tour</button>
+    <form method="dialog"><button class="button primary">Done</button></form>
+  </dialog>
+  <dialog id="onboarding" class="tour-dialog" aria-labelledby="tour-title" aria-describedby="tour-description">
+    <div class="tour-spotlight" aria-hidden="true"></div>
+    <section class="tour-card">
+      <p class="tour-count"></p>
+      <h2 id="tour-title" tabindex="-1"></h2>
+      <p id="tour-description"></p>
+      <div class="tour-actions">
+        <form method="dialog"><button class="button secondary" value="skip">Skip tour</button></form>
+        <button class="button secondary" type="button" data-tour-back>Back</button>
+        <button class="button primary" type="button" data-tour-next>Next tip</button>
+      </div>
+    </section>
+  </dialog>
   <noscript><p class="shell">Enable JavaScript to use the interactive lessons and maps.</p></noscript>
 </body>
 </html>

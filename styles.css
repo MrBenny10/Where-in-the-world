@@ -660,3 +660,28 @@ body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; m
 @media (prefers-reduced-motion: no-preference) {
   [data-transition="card"] .journey-card { animation: quiz-enter 190ms ease-out both; }
 }
+
+.settings-trigger { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; color: var(--deep); background: transparent; border: 0; border-radius: 9px; cursor: pointer; }
+.settings-trigger:hover { background: var(--paper); }
+@media (max-width: 365px) {
+  .header-stats { gap: 0; }
+  .header-stats a { font-size: .71rem; }
+  .site-header .brand { font-size: 1.02rem; }
+}
+.settings-dialog { width: min(380px, calc(100% - 28px)); padding: 18px; background: var(--paper); color: var(--deep); border: 1px solid var(--deep); border-radius: 12px; }
+.settings-dialog::backdrop { background: #112d26aa; }
+.settings-dialog form { margin-top: 10px; }
+.settings-option { display: flex; align-items: center; gap: 9px; min-height: 44px; }
+.settings-option input { width: 19px; height: 19px; accent-color: var(--deep); }
+.tour-dialog { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; overflow: hidden; background: transparent; border: 0; color: var(--deep); }
+.tour-dialog::backdrop { background: transparent; }
+.tour-spotlight { position: absolute; border: 3px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 200vmax #112d26bb; }
+.tour-spotlight[hidden] + .tour-card { box-shadow: 0 0 0 200vmax #112d26bb; }
+.tour-card { position: absolute; left: 50%; transform: translateX(-50%); width: min(400px, calc(100% - 24px)); max-height: calc(100% - 16px); overflow: auto; padding: clamp(12px, 3vw, 20px); border: 2px solid var(--deep); border-radius: 12px; background: var(--paper); box-shadow: 0 8px 22px #112d2650; }
+.tour-count { display: inline-block; background: var(--accent); font-size: .78rem; font-weight: 800; margin: 0 0 8px; padding: 3px 7px; border-radius: 4px; }
+.tour-card h2 { font: 800 clamp(1.55rem, 5vw, 2rem)/1.04 var(--display); margin: 0; }
+#tour-description { margin: 8px 0 12px; line-height: 1.35; }
+.tour-actions { display: flex; align-items: center; gap: 5px; }
+.tour-actions .button { padding-inline: 9px; min-height: 44px; }
+.tour-actions [data-tour-next] { margin-left: auto; }
+.tour-actions button[hidden] { display: none; }

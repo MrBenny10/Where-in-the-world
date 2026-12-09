@@ -3,9 +3,10 @@ import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, shuffle, streak,
 } from './learning.js?v=lesson-order';
-import { escape, icon, project, worldMap } from './visuals.js?v=review-cards';
+import { escape, icon, project, worldMap } from './visuals.js?v=onboarding';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
+import { setupOnboarding } from './onboarding.js';
 import { celebrate, clearConfetti } from './confetti.js?v=confetti-fade';
 
 const shareUrl = 'https://mrbenny10.github.io/Where-in-the-world/';
@@ -594,7 +595,8 @@ function render(transition = '') {
   nav.innerHTML = routes.map(([key, label, glyph]) =>
     '<a href="#' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' + icon(glyph, 19) + '<span>' + label + '</span></a>').join('');
   const days = streak(progress);
-  headerStats.innerHTML = '<a href="#progress" title="View progress">' + days + '-day streak</a>';
+  headerStats.innerHTML = '<a href="#progress" title="View progress">' + days + '-day streak</a>' +
+    '<button class="settings-trigger" type="button" data-open-settings aria-label="Settings" aria-haspopup="dialog">' + icon('settings', 20) + '</button>';
   let view;
   if (page === 'lesson') {
     const lesson = lessons.find(item => item.id === id);
@@ -849,6 +851,7 @@ window.addEventListener('hashchange', () => {
 });
 
 render();
+setupOnboarding(storage, currentRoute()[0] !== 'review-preview');
 fetch('./data/map.json?v=quiz-play').then(response => {
   if (!response.ok) throw new Error('Map unavailable');
   return response.json();

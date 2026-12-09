@@ -1,0 +1,103 @@
+const key = 'where-in-the-world.tour.v1';
+const steps = [
+  ['.brand', 'Find your way around', 'Learn geography in short rounds at your own pace. You can skip this tour or replay it from Settings.'],
+  ['.quick-training .quick-copy, #nav a[href="#quick"]', 'Start with Quick', 'Study three cards, then take a short map, flag, and capital quiz. There’s no timer.'],
+  ['#nav a[href="#learn"]', 'Pick a lesson', 'Browse Basics, Regions, and Countries. Each place card combines a map, flag, capital, and clue, followed by a quick recall.'],
+  ['#nav a[href="#learn"]', 'Practice a little each day', 'Open Learn → Practice for the daily challenge and questions due for review. Missed answers can come back in the same quiz.'],
+  ['#nav a[href="#quick"]', 'Get help and review answers', 'In a quiz, tap the map or use text clues. Hints are there if you get stuck. Quick results let you review each answer or share your score and streak.'],
+  ['#nav a[href="#explore"]', 'Explore the atlas', 'Drag the map, pinch or use + and − to zoom, and tap the globe icon to zoom out. Pick a country, continent, or ocean to learn about it.'],
+  ['#nav a[href="#travel"]', 'Learn before you travel', 'Tap a country on the map or choose a destination from the list, then practice its location, flag, and capital.'],
+  ['#nav a[href="#progress"]', 'See what you’ve learned', 'Track your streak, XP, accuracy, and completed lessons. Check Activity for your last seven days and Badges for achievements.'],
+  ['[data-open-settings]', 'Find these tips again', 'Open Settings to replay the tour or turn onboarding tips off. Your learning progress is saved on this device.'],
+];
+
+export function setupOnboarding(storage, showOnVisit) {
+  const settings = document.querySelector('#settings');
+  const tour = document.querySelector('#onboarding');
+  if (!tour.showModal) return;
+
+  const enabled = settings.querySelector('#onboarding-enabled');
+  const replay = settings.querySelector('[data-tour-replay]');
+  const card = tour.querySelector('.tour-card');
+  const spotlight = tour.querySelector('.tour-spotlight');
+  const back = tour.querySelector('[data-tour-back]');
+  const next = tour.querySelector('[data-tour-next]');
+  let preference;
+  try { preference = storage?.getItem(key); } catch { /* Storage is optional. */ }
+  let index = 0;
+
+  function save(value) {
+    preference = value;
+    try { storage?.setItem(key, value); } catch { /* Keep the preference for this visit. */ }
+  }
+
+  function position() {
+    if (!tour.open) return;
+    const target = steps[index][0].split(", ").map(selector => document.querySelector(selector)).find(Boolean);
+    const rect = target?.getBoundingClientRect();
+    const width = tour.clientWidth;
+    const height = tour.clientHeight;
+    const visible = rect && rect.bottom > 0 && rect.top < height && rect.width > 0;
+    spotlight.hidden = !visible;
+    if (visible) {
+      Object.assign(spotlight.style, {
+        left: Math.max(2, rect.left - 4) + 'px',
+        top: Math.max(2, rect.top - 4) + 'px',
+        width: Math.min(rect.width + 8, width - Math.max(2, rect.left - 4) - 2) + 'px',
+        height: Math.min(rect.height + 8, height - Math.max(2, rect.top - 4) - 2) + 'px',
+      });
+    }
+    const gap = 14;
+    const above = visible && (rect.bottom + card.offsetHeight + gap > height || rect.top > height * .55);
+    const desired = visible ? above ? rect.top - card.offsetHeight - gap : rect.bottom + gap :
+      (height - card.offsetHeight) / 2;
+    card.style.top = Math.max(8, Math.min(desired, height - card.offsetHeight - 8)) + 'px';
+  }
+
+  function showStep() {
+    const [, title, description] = steps[index];
+    tour.querySelector('#tour-title').textContent = title;
+    tour.querySelector('#tour-description').textContent = description;
+    tour.querySelector('.tour-count').textContent = 'Interface tour · ' + (index + 1) + ' of ' + steps.length;
+    back.hidden = index === 0;
+    next.textContent = index === steps.length - 1 ? 'Done' : 'Next tip';
+    position();
+    tour.querySelector('#tour-title').focus({ preventScroll: true });
+  }
+
+  function start() {
+    index = 0;
+    save('seen');
+    tour.showModal();
+    showStep();
+  }
+
+  document.addEventListener('click', event => {
+    if (!event.target.closest('[data-open-settings]')) return;
+    enabled.checked = preference !== 'off';
+    replay.disabled = !enabled.checked;
+    settings.showModal();
+  });
+  enabled.addEventListener('change', () => {
+    save(enabled.checked ? 'seen' : 'off');
+    replay.disabled = !enabled.checked;
+  });
+  replay.addEventListener('click', () => {
+    settings.close();
+    start();
+  });
+  tour.addEventListener('close', () => {
+    document.querySelector('[data-open-settings]')?.focus({ preventScroll: true });
+  });
+  back.addEventListener('click', () => { index--; showStep(); });
+  next.addEventListener('click', () => {
+    if (index === steps.length - 1) tour.close();
+    else { index++; showStep(); }
+  });
+  window.addEventListener('resize', position);
+  window.visualViewport?.addEventListener('resize', position);
+  const observer = new MutationObserver(position);
+  observer.observe(document.querySelector('.site-header'), { childList: true, subtree: true });
+  observer.observe(document.querySelector('#content'), { childList: true });
+  if (showOnVisit && !preference) start();
+}
