@@ -1,17 +1,17 @@
 const key = 'where-in-the-world.tour.v1';
 const steps = [
-  ['.brand', 'Find your way around', 'Learn geography in short rounds at your own pace. You can skip this tour or replay it from Settings.'],
-  ['.quick-training .quick-copy, #nav a[href="#quick"]', 'Start with Quick', 'Study three cards, then take a short map, flag, and capital quiz. There’s no timer.'],
-  ['#nav a[href="#learn"]', 'Pick a lesson', 'Browse Basics, Regions, and Countries. Each place card combines a map, flag, capital, and clue, followed by a quick recall.'],
-  ['#nav a[href="#learn"]', 'Practice a little each day', 'Open Learn → Practice for the daily challenge and questions due for review. Missed answers can come back in the same quiz.'],
-  ['#nav a[href="#quick"]', 'Get help and review answers', 'In a quiz, tap the map or use text clues. Hints are there if you get stuck. Quick results let you review each answer or share your score and streak.'],
-  ['#nav a[href="#explore"]', 'Explore the atlas', 'Drag the map, pinch or use + and − to zoom, and tap the globe icon to zoom out. Pick a country, continent, or ocean to learn about it.'],
-  ['#nav a[href="#travel"]', 'Learn before you travel', 'Tap a country on the map or choose a destination from the list, then practice its location, flag, and capital.'],
-  ['#nav a[href="#progress"]', 'See what you’ve learned', 'Track your streak, XP, accuracy, and completed lessons. Check Activity for your last seven days and Badges for achievements.'],
-  ['[data-open-settings]', 'Find these tips again', 'Open Settings to replay the tour or turn onboarding tips off. Your learning progress is saved on this device.'],
+  ['quick', '.brand', 'Find your way around', 'Learn geography in short rounds at your own pace. You can skip this tour or replay it from Settings.'],
+  ['quick', '.quick-training .quick-copy, #nav a[href="#quick"]', 'Start with Quick', 'Study three cards, then take a short map, flag, and capital quiz. There’s no timer.'],
+  ['learn', '.list-view .segmented, #nav a[href="#learn"]', 'Pick a lesson', 'Browse Basics, Regions, and Countries. Each place card combines a map, flag, capital, and clue, followed by a quick recall.'],
+  ['daily', '.practice-list h2, #nav a[href="#learn"]', 'Practice a little each day', 'Open Learn → Practice for the daily challenge and questions due for review. Missed answers can come back in the same quiz.'],
+  ['quick-quiz', '#question-title, #nav a[href="#quick"]', 'Get help and review answers', 'In a quiz, tap the map or use text clues. Hints are there if you get stuck. Quick results let you review each answer or share your score and streak.'],
+  ['explore', '.atlas-toolbar, #nav a[href="#explore"]', 'Explore the atlas', 'Drag the map, pinch or use + and − to zoom, and tap the globe icon to zoom out. Pick a country, continent, or ocean to learn about it.'],
+  ['travel', '.travel-picker, #nav a[href="#travel"]', 'Learn before you travel', 'Tap a country on the map or choose a destination from the list, then practice its location, flag, and capital.'],
+  ['progress', '.stat-grid .stat, #nav a[href="#progress"]', 'See what you’ve learned', 'Track your streak, XP, accuracy, and completed lessons. Check Activity for your last seven days and Badges for achievements.'],
+  ['progress', '[data-open-settings]', 'Find these tips again', 'Open Settings to replay the tour or turn onboarding tips off. Your learning progress is saved on this device.'],
 ];
 
-export function setupOnboarding(storage, showOnVisit) {
+export function setupOnboarding(storage, showOnVisit, showPage) {
   const settings = document.querySelector('#settings');
   const tour = document.querySelector('#onboarding');
   if (!tour.showModal) return;
@@ -33,7 +33,7 @@ export function setupOnboarding(storage, showOnVisit) {
 
   function position() {
     if (!tour.open) return;
-    const target = steps[index][0].split(", ").map(selector => document.querySelector(selector)).find(Boolean);
+    const target = steps[index][1].split(", ").map(selector => document.querySelector(selector)).find(Boolean);
     const rect = target?.getBoundingClientRect();
     const width = tour.clientWidth;
     const height = tour.clientHeight;
@@ -55,10 +55,11 @@ export function setupOnboarding(storage, showOnVisit) {
   }
 
   function showStep() {
-    const [, title, description] = steps[index];
+    const [page, , title, description] = steps[index];
+    showPage(page);
     tour.querySelector('#tour-title').textContent = title;
     tour.querySelector('#tour-description').textContent = description;
-    tour.querySelector('.tour-count').textContent = 'Interface tour · ' + (index + 1) + ' of ' + steps.length;
+    tour.querySelector('.tour-count').textContent = 'Quick tour · ' + (index + 1) + ' of ' + steps.length;
     back.hidden = index === 0;
     next.textContent = index === steps.length - 1 ? 'Done' : 'Next tip';
     position();
@@ -87,6 +88,7 @@ export function setupOnboarding(storage, showOnVisit) {
     start();
   });
   tour.addEventListener('close', () => {
+    showPage(null);
     document.querySelector('[data-open-settings]')?.focus({ preventScroll: true });
   });
   back.addEventListener('click', () => { index--; showStep(); });

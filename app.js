@@ -6,7 +6,7 @@ import {
 import { escape, icon, project, worldMap } from './visuals.js?v=onboarding';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
-import { setupOnboarding } from './onboarding.js';
+import { setupOnboarding } from './onboarding.js?v=quick-tour';
 import { celebrate, clearConfetti } from './confetti.js?v=confetti-fade';
 
 const shareUrl = 'https://mrbenny10.github.io/Where-in-the-world/';
@@ -87,7 +87,7 @@ function countryLessonList() {
   return lessonList(lessons.filter(lesson => lesson.groupRegion === countryRegion));
 }
 
-function renderLearn() {
+function renderLearn(topic = learnTab) {
   const due = reviewKeys(progress).length;
   const dailyDone = progress.daily[localDay()];
   const practice = '<div class="practice-list"><section class="panel panel-body"><h2>Daily challenge</h2><p>' +
@@ -97,12 +97,12 @@ function renderLearn() {
     (due ? due + ' due for review' : 'Questions due for review will appear here.') + '</p>' +
     (due ? button('Review now', '#practice/review') : '') + '</section></div>';
   return '<div class="narrow list-view">' + heading('Learn the world.', 'Pick a lesson or practice what you’ve learned.') +
-    tabs('Learning topics', 'learn', learnTab, [['basics', 'Basics'], ['regions', 'Regions'], ['countries', 'Countries'], ['practice', 'Practice']]) +
-    (learnTab === 'practice' ? practice : learnTab === 'countries' ?
+    tabs('Learning topics', 'learn', topic, [['basics', 'Basics'], ['regions', 'Regions'], ['countries', 'Countries'], ['practice', 'Practice']]) +
+    (topic === 'practice' ? practice : topic === 'countries' ?
       '<div class="country-lesson-filter"><label for="country-region">Region</label><select id="country-region">' +
       countryRegions.map(([code, label]) => '<option value="' + code + '"' + (code === countryRegion ? ' selected' : '') +
         '>' + label + '</option>').join('') + '</select></div><div id="country-lesson-list">' + countryLessonList() + '</div>' :
-      lessonList(learnTab === 'basics' ? lessons.slice(0, 5) : lessons.filter(lesson => lesson.id.startsWith('region-')))) + '</div>';
+      lessonList(topic === 'basics' ? lessons.slice(0, 5) : lessons.filter(lesson => lesson.id.startsWith('region-')))) + '</div>';
 }
 
 function flagImage(place, alt, className = 'flag') {
@@ -139,16 +139,16 @@ function roundProgress(label, index, count) {
     '</div></div>';
 }
 
-function renderQuick() {
+function renderQuick(index = studyIndex) {
   const keys = quickKeys(progress.quickCompleted);
-  const { kind, place } = questions[keys[studyIndex]];
-  const last = studyIndex === keys.length - 1;
+  const { kind, place } = questions[keys[index]];
+  const last = index === keys.length - 1;
   const [lon, lat] = capitalCoordinates[place.id];
   const mapPlace = kind === 'capital' ? { ...place, name: place.capital, lon, lat } : place;
   const detail = kind === 'capital' ? place.id === 'ZA' ? place.capitalFact : '' :
     kind === 'flag' ? place.flagHint : place.hint;
   return '<section class="quick-session quick-training quick-' + kind + '">' +
-    roundProgress('Learn', studyIndex, keys.length) +
+    roundProgress('Learn', index, keys.length) +
     '<article class="quick-card"><div class="quick-copy">' +
     (kind === 'capital' ? '<p class="quick-skill">Capital of ' + escape(place.name) + '</p>' : '') +
     '<h1 id="quick-card-title" tabindex="-1">' + escape(kind === 'capital' ? place.capital : place.name) + '</h1>' +
@@ -156,9 +156,9 @@ function renderQuick() {
     (kind === 'flag' ? '<div class="quiz-flag">' + flagImage(place, 'Flag of ' + place.name, 'quiz-flag-image') + '</div>' :
       '<div class="map-frame">' + placeMap(mapPlace, 'country', true) + '</div>') + '</article>' +
     '<div class="action-row quick-actions">' +
-    (studyIndex ? '<button class="button secondary" type="button" data-quick-card="' + (studyIndex - 1) + '">' + icon('back', 18) + ' Previous</button>' : '') +
+    (index ? '<button class="button secondary" type="button" data-quick-card="' + (index - 1) + '">' + icon('back', 18) + ' Previous</button>' : '') +
     (last ? button('Start quiz', '#practice/quick-' + progress.quickCompleted, 'arrow', 'primary push') :
-      '<button class="button primary push" type="button" data-quick-card="' + (studyIndex + 1) + '">Next ' + icon('arrow', 18) + '</button>') +
+      '<button class="button primary push" type="button" data-quick-card="' + (index + 1) + '">Next ' + icon('arrow', 18) + '</button>') +
     '</div></section>';
 }
 
@@ -309,7 +309,7 @@ function renderTravel() {
     '</select></div><div id="travel-tray" aria-live="polite">' + travelTray(place) + '</div></section>';
 }
 
-function renderProgress() {
+function renderProgress(topic = progressTab) {
   const studied = Object.values(progress.cards).filter(card => card.box > 0).length;
   const accuracy = progress.answered ? Math.round(progress.correct / progress.answered * 100) + '%' : '—';
   const today = localDay();
@@ -333,9 +333,9 @@ function renderProgress() {
       (earned ? 'Earned' : 'Locked') + '</small></div><p>' + item.description + '</p></div></article>';
   }, 'Achievement');
   return '<div class="narrow list-view">' + heading('Your progress', 'Track your practice and achievements.') +
-    tabs('Progress views', 'progress', progressTab, [['stats', 'Stats'], ['activity', 'Activity'], ['badges', 'Badges']]) +
-    (progressTab === 'stats' ? summary : progressTab === 'activity' ? activity : badges()) +
-    (progressTab === 'stats' ? '<a class="text-link" href="#about">About &amp; map credits</a>' : '') + '</div>';
+    tabs('Progress views', 'progress', topic, [['stats', 'Stats'], ['activity', 'Activity'], ['badges', 'Badges']]) +
+    (topic === 'stats' ? summary : topic === 'activity' ? activity : badges()) +
+    (topic === 'stats' ? '<a class="text-link" href="#about">About &amp; map credits</a>' : '') + '</div>';
 }
 
 function startSession(id) {
@@ -587,8 +587,20 @@ function currentRoute() {
   return [page || 'quick', id];
 }
 
+let tourPage;
+let tourScroll;
+
+function showTourPage(page) {
+  if (tourPage === page) return;
+  if (!tourPage) tourScroll = window.scrollY;
+  tourPage = page;
+  render();
+  window.scrollTo(0, page ? 0 : tourScroll);
+}
+
 function render(transition = '') {
-  const [page, id] = currentRoute();
+  const [route, id] = currentRoute();
+  const page = tourPage === 'daily' ? 'learn' : tourPage === 'quick-quiz' ? 'quick' : tourPage ?? route;
   document.body.dataset.route = page;
   const current = (page === 'practice' && id?.startsWith('quick-')) || page === 'review-preview' ? 'quick' :
     page === 'lesson' || page === 'practice' ? 'learn' : page;
@@ -598,7 +610,15 @@ function render(transition = '') {
   headerStats.innerHTML = '<a href="#progress" title="View progress">' + days + '-day streak</a>' +
     '<button class="settings-trigger" type="button" data-open-settings aria-label="Settings" aria-haspopup="dialog">' + icon('settings', 20) + '</button>';
   let view;
-  if (page === 'lesson') {
+  if (tourPage === 'quick-quiz') {
+    view = renderPractice(startSession('quick-' + progress.quickCompleted));
+  } else if (tourPage === 'quick') {
+    view = renderQuick(0);
+  } else if (tourPage === 'learn' || tourPage === 'daily') {
+    view = renderLearn(tourPage === 'daily' ? 'practice' : 'basics');
+  } else if (tourPage === 'progress') {
+    view = renderProgress('stats');
+  } else if (page === 'lesson') {
     const lesson = lessons.find(item => item.id === id);
     if (lesson) view = renderLesson(lesson);
   } else if (page === 'review-preview') {
@@ -851,12 +871,16 @@ window.addEventListener('hashchange', () => {
 });
 
 render();
-setupOnboarding(storage, currentRoute()[0] !== 'review-preview');
+setupOnboarding(storage, currentRoute()[0] !== 'review-preview', showTourPage);
 fetch('./data/map.json?v=quiz-play').then(response => {
   if (!response.ok) throw new Error('Map unavailable');
   return response.json();
 }).then(data => {
   atlas = data;
+  if (tourPage) {
+    render();
+    return;
+  }
   const [page] = currentRoute();
   if (page === 'travel') updateTravelDestination();
   else if (page === 'explore') {
