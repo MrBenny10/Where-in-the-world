@@ -20,6 +20,9 @@ export function setupOnboarding(storage, showOnVisit, showPage) {
   const replay = settings.querySelector('[data-tour-replay]');
   const card = tour.querySelector('.tour-card');
   const spotlight = tour.querySelector('.tour-spotlight');
+  const featureCutout = tour.querySelector('.tour-feature-cutout');
+  const navCutout = tour.querySelector('.tour-nav-cutout');
+  const navigation = document.querySelector('#nav');
   const back = tour.querySelector('[data-tour-back]');
   const next = tour.querySelector('[data-tour-next]');
   let preference;
@@ -38,20 +41,37 @@ export function setupOnboarding(storage, showOnVisit, showPage) {
     const width = tour.clientWidth;
     const height = tour.clientHeight;
     const visible = rect && rect.bottom > 0 && rect.top < height && rect.width > 0;
+    const nav = navigation.getBoundingClientRect();
+    const cutout = (element, x, y, w, h) => {
+      element.setAttribute('x', x);
+      element.setAttribute('y', y);
+      element.setAttribute('width', w);
+      element.setAttribute('height', h);
+    };
+    cutout(navCutout, nav.left, nav.top, nav.width, nav.height);
     spotlight.hidden = !visible;
     if (visible) {
+      const left = Math.max(2, rect.left - 4);
+      const top = Math.max(2, rect.top - 4);
+      const w = Math.min(rect.width + 8, width - left - 2);
+      const h = Math.min(rect.height + 8, height - top - 2);
+      cutout(featureCutout, left, top, w, h);
       Object.assign(spotlight.style, {
-        left: Math.max(2, rect.left - 4) + 'px',
-        top: Math.max(2, rect.top - 4) + 'px',
-        width: Math.min(rect.width + 8, width - Math.max(2, rect.left - 4) - 2) + 'px',
-        height: Math.min(rect.height + 8, height - Math.max(2, rect.top - 4) - 2) + 'px',
+        left: left + 'px', top: top + 'px', width: w + 'px', height: h + 'px',
       });
+    } else {
+      cutout(featureCutout, 0, 0, 0, 0);
     }
+    const navAtBottom = nav.top > height / 2 && nav.top < height;
+    const minTop = navAtBottom ? 8 : Math.max(8, nav.bottom + 8);
+    const bottom = navAtBottom ? nav.top : height;
+    card.style.maxHeight = Math.max(0, bottom - minTop - 8) + 'px';
+    const maxTop = bottom - card.offsetHeight - 8;
     const gap = 14;
-    const above = visible && (rect.bottom + card.offsetHeight + gap > height || rect.top > height * .55);
+    const above = visible && rect.bottom + gap > maxTop;
     const desired = visible ? above ? rect.top - card.offsetHeight - gap : rect.bottom + gap :
-      (height - card.offsetHeight) / 2;
-    card.style.top = Math.max(8, Math.min(desired, height - card.offsetHeight - 8)) + 'px';
+      (bottom - card.offsetHeight) / 2;
+    card.style.top = Math.max(minTop, Math.min(desired, maxTop)) + 'px';
   }
 
   function showStep() {

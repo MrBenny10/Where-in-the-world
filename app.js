@@ -6,7 +6,7 @@ import {
 import { escape, icon, project, worldMap } from './visuals.js?v=onboarding';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
-import { setupOnboarding } from './onboarding.js?v=quick-tour';
+import { setupOnboarding } from './onboarding.js?v=tour-navigation';
 import { celebrate, clearConfetti } from './confetti.js?v=confetti-fade';
 
 const shareUrl = 'https://mrbenny10.github.io/Where-in-the-world/';
