@@ -27,7 +27,7 @@ function createField() {
   canvas.setAttribute('aria-hidden', 'true');
   Object.assign(canvas.style, { width: '100%', height: '100%' });
   document.body.append(canvas);
-  return { canvas, context, pieces: [], floor: [] };
+  return { canvas, context, nav: document.getElementById('nav'), pieces: [], floor: [] };
 }
 
 function resizeField() {
@@ -57,7 +57,7 @@ function launch(origin, index, pileDepth) {
     drag: band.drag, gravity: range(830, 1140), terminal: range(255, 430),
     rotation: range(-Math.PI, Math.PI), spin: range(-5, 5),
     phase: range(0, Math.PI * 2), flutter: range(20, 65), tumble: range(6, 14),
-    depth: size / 2 + range(2, origin ? pileDepth : 24),
+    depth: size * .58 + range(1, origin ? pileDepth : 24),
     color: colors[index % colors.length], round: index % 3 === 0,
     mini: Boolean(origin), age: 0,
   };
@@ -85,6 +85,8 @@ function draw(now) {
   frame = undefined;
   resizeField();
   const { width, height, context, floor, pieces } = field;
+  const navTop = field.nav?.getBoundingClientRect().top;
+  const landingLine = navTop > height / 2 && navTop < height ? navTop : height;
   const dt = Math.min(.035, (now - (field.lastFrame ?? now)) / 1000);
   field.lastFrame = now;
   context.clearRect(0, 0, width, height);
@@ -97,7 +99,7 @@ function draw(now) {
       piece.x += (piece.vx + Math.sin(piece.phase + piece.age * 8) * piece.flutter) * dt;
       piece.y += piece.vy * dt;
       piece.rotation += piece.spin * dt;
-      if (piece.y >= height - piece.depth && piece.vy > 0) {
+      if (piece.y >= landingLine - piece.depth && piece.vy > 0) {
         if (piece.x < 0 || piece.x > width) return false;
         if (piece.mini) {
           floor.push({ ...piece, fraction: piece.x / width });
@@ -113,11 +115,11 @@ function draw(now) {
       context.globalAlpha = 1;
       return false;
     }
-    paint(piece, piece.x, settled ? height - piece.depth : piece.y, settled);
+    paint(piece, piece.x, settled ? landingLine - piece.depth : piece.y, settled);
     context.globalAlpha = 1;
     return true;
   });
-  for (const piece of floor) paint(piece, piece.fraction * width, height - piece.depth, true);
+  for (const piece of floor) paint(piece, piece.fraction * width, landingLine - piece.depth, true);
   if (field.pieces.length) {
     frame = requestAnimationFrame(draw);
   } else if (floor.length) {
