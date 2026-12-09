@@ -423,7 +423,7 @@ function renderQuickResult(active) {
     '<strong class="round-score">' + active.correct + '/' + active.attempts.length + '</strong><span class="round-score-label">Correct answers</span>' +
     '<div class="round-totals"><div><strong>' + active.xp + ' XP</strong><span>This round</span></div><div><strong>' +
     days + (days === 1 ? ' day' : ' days') + '</strong><span>Streak</span></div></div></div>' +
-    takeaway + button('Next round', '#quick', 'arrow', 'primary round-next') +
+    takeaway + button('Keep learning', '#quick', 'arrow', 'primary round-next') +
     '<div class="result-links"><button class="hint-button review-link" type="button" data-review="open">Review answers</button>' +
     '<button class="hint-button" type="button" data-share-results>' + icon('share', 18) + ' <span>Share results</span></button>' +
     '</div><span class="share-status" role="status"></span></section>';
