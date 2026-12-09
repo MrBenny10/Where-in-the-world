@@ -685,3 +685,11 @@ body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; m
 .tour-actions .button { padding-inline: 9px; min-height: 44px; }
 .tour-actions [data-tour-next] { margin-left: auto; }
 .tour-actions button[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #quiz-hint:not([hidden]) { animation: hint-reveal 180ms ease-out both; }
+  @keyframes hint-reveal {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

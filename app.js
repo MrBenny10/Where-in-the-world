@@ -529,7 +529,6 @@ function renderPractice(active) {
   const onMap = ['country', 'continent', 'ocean'].includes(question.kind);
   const markers = options.map(name => collections[question.kind].find(place => place.name === name));
   const mapQuestion = onMap && Boolean(atlas) && !active.textClues;
-  const showQuestion = !active.hintVisible || Boolean(active.response);
   const answered = Boolean(active.response);
   const defaultView = active.quick && mapQuestion ? quizMapView(markers) : undefined;
   const mapView = active.response?.mapView ?? defaultView;
@@ -550,12 +549,12 @@ function renderPractice(active) {
     '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + percent + '%"></span></div>';
   return '<div class="narrow practice' + (active.quick ? ' quick-session quick-quiz' : '') + '">' + toolbar +
     '<section class="panel quiz-card"><div class="panel-body question-heading"><h1 id="question-title" tabindex="-1">' + prompt + '</h1></div>' +
-    (showQuestion && mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
+    (mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
       mode: answered ? 'quiz-answered' : 'quiz', active: answered && question.kind === 'country' ? question.place.id : '', markers,
       areaAnswer: answered ? undefined : mapAreaAnswer(question.kind), mapFeedback, view: mapView,
-    }) + '</div>' : showQuestion && question.kind === 'flag' ? '<div class="quiz-flag">' +
+    }) + '</div>' : question.kind === 'flag' ? '<div class="quiz-flag">' +
       flagImage(question.place, question.place.flagHint, 'quiz-flag-image') + '</div>' : '') +
-    '<div class="panel-body">' + (answered || !showQuestion ? '' : mapQuestion ?
+    '<div class="panel-body">' + (answered ? '' : mapQuestion ?
       '<p class="map-instruction">' + (question.kind === 'ocean' ? 'Tap a marker on the water.' : 'Tap a place on the map.') + '</p>' :
       '<div class="choices">' + options.map((option, index) => '<button type="button" class="choice" data-answer="' +
         escape(option) + '">' + escape(onMap ? markers[index].hint : option) + '</button>').join('') + '</div>') +
@@ -564,11 +563,12 @@ function renderPractice(active) {
       (question.kind === 'capital' ? question.place.capitalFact : question.kind === 'flag' ? question.place.flagHint :
         question.place.fact ?? question.place.hint) + '</p></div><div class="action-row"><button type="button" class="button primary push" data-next>' +
         (active.index + 1 === active.keys.length ? 'See results' : 'Continue') + icon('arrow', 18) + '</button></div>' :
-      '<div class="quiz-tools"><button class="hint-button" type="button" data-hint aria-expanded="' + Boolean(active.hintVisible) +
-      '">' + icon('bulb', 18) + (active.hintVisible ? 'Hide hint' : 'Show a hint') + '</button>' +
+      '<div class="quiz-tools"><button class="hint-button" type="button" data-hint aria-controls="quiz-hint" aria-expanded="' + Boolean(active.hintVisible) +
+      '">' + icon('bulb', 18) + '<span>' + (active.hintVisible ? 'Hide hint' : 'Show a hint') + '</span></button>' +
       (onMap && atlas ? '<button class="hint-button map-mode" type="button" data-map-mode>' +
         (active.textClues ? 'Use the map' : 'Use text clues') + '</button>' : '') + '</div>' +
-      (active.hintVisible ? '<p class="hint-copy" role="status">' + questionHint(question) + '</p>' : '')) +
+      '<div role="status"><p class="hint-copy" id="quiz-hint"' + (active.hintVisible ? '' : ' hidden') + '>' +
+      escape(questionHint(question)) + '</p></div>') +
     '</div></section></div>';
 }
 
@@ -764,8 +764,9 @@ main.addEventListener('click', event => {
   else if (target.hasAttribute('data-hint')) {
     session.hinted = true;
     session.hintVisible = !session.hintVisible;
-    render();
-    main.querySelector('[data-hint]').focus();
+    target.setAttribute('aria-expanded', String(session.hintVisible));
+    target.querySelector('span').textContent = session.hintVisible ? 'Hide hint' : 'Show a hint';
+    main.querySelector('#quiz-hint').hidden = !session.hintVisible;
   } else if (target.matches('[data-quick-card]')) {
     studyIndex = Number(target.dataset.quickCard);
     render('card');
