@@ -78,9 +78,12 @@ function pagedList(items, renderItem, label, size = 3) {
 
 let countryRegion = 'AF';
 
+function lessonList(items) {
+  return '<div class="lesson-list">' + items.map(lessonCard).join('') + '</div>';
+}
+
 function countryLessonList() {
-  const matches = lessons.filter(lesson => lesson.groupRegion === countryRegion);
-  return '<div class="lesson-list">' + matches.map(lessonCard).join('') + '</div>';
+  return lessonList(lessons.filter(lesson => lesson.groupRegion === countryRegion));
 }
 
 function renderLearn() {
@@ -98,7 +101,7 @@ function renderLearn() {
       '<div class="country-lesson-filter"><label for="country-region">Region</label><select id="country-region">' +
       countryRegions.map(([code, label]) => '<option value="' + code + '"' + (code === countryRegion ? ' selected' : '') +
         '>' + label + '</option>').join('') + '</select></div><div id="country-lesson-list">' + countryLessonList() + '</div>' :
-      pagedList(learnTab === 'basics' ? lessons.slice(0, 5) : lessons.filter(lesson => lesson.id.startsWith('region-')), lessonCard, 'Lesson')) + '</div>';
+      lessonList(learnTab === 'basics' ? lessons.slice(0, 5) : lessons.filter(lesson => lesson.id.startsWith('region-')))) + '</div>';
 }
 
 function flagImage(place, alt, className = 'flag') {
