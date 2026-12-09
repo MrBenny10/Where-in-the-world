@@ -669,69 +669,19 @@ function nextQuestion() {
 }
 
 let reviewSwipe;
-const reviewMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-function reviewTransform(x, y) {
-  const angle = reviewMotion.matches ? 0 : Math.max(-18, Math.min(18, x / 11));
-  return 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + angle + 'deg)';
-}
-
-function finishReviewDrag(event, cancelled) {
-  if (reviewSwipe?.id !== event.pointerId) return;
-  const { card, x, y, dragging, started } = reviewSwipe;
-  reviewSwipe = undefined;
-  if (!dragging || !card.isConnected) return;
-  card.classList.remove('is-dragging');
-  const dx = event.clientX - x;
-  const direction = dx < 0 ? 1 : -1;
-  const next = card.closest('.answer-review').querySelector('[data-review-step="' + direction + '"]');
-  const distance = Math.abs(dx);
-  const threshold = Math.min(95, card.offsetWidth * .24);
-  const flick = distance >= 46 && distance / Math.max(1, event.timeStamp - started) > .55;
-  const advance = !cancelled && !next.disabled && (distance >= threshold || flick);
-  const destination = advance ? reviewTransform(-direction * (window.innerWidth + card.offsetWidth), (event.clientY - y) * .2) : 'none';
-  const complete = () => {
-    if (!card.isConnected) return;
-    card.style.transform = '';
-    delete card.dataset.settling;
-    if (advance) stepReview(direction);
-  };
-  if (reviewMotion.matches || !card.animate) {
-    complete();
-    return;
-  }
-  card.dataset.settling = '';
-  card.animate([{ transform: card.style.transform }, { transform: destination }], {
-    duration: advance ? 190 : 240,
-    easing: advance ? 'cubic-bezier(.32,.1,.7,.5)' : 'cubic-bezier(.2,.85,.32,1.15)',
-    fill: 'none',
-  }).finished.then(complete, complete);
-}
-
 main.addEventListener('pointerdown', event => {
-  const card = event.target.closest('.review-card');
-  if (!event.isPrimary || event.button !== 0 || !card || card.hasAttribute('data-settling')) return;
-  reviewSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY, card, started: event.timeStamp };
-  card.setPointerCapture(event.pointerId);
+  if (!event.isPrimary || event.pointerType !== 'touch' || !event.target.closest('.review-card')) return;
+  reviewSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY, card: event.target.closest('.review-card') };
 });
-main.addEventListener('pointermove', event => {
-  if (reviewSwipe?.id !== event.pointerId || !reviewSwipe.card.isConnected) return;
-  const { card, x, y } = reviewSwipe;
+main.addEventListener('pointercancel', () => { reviewSwipe = undefined; });
+main.addEventListener('pointerup', event => {
+  if (reviewSwipe?.id !== event.pointerId) return;
+  const { x, y, card } = reviewSwipe;
+  reviewSwipe = undefined;
+  if (!card.isConnected) return;
   const dx = event.clientX - x;
-  const dy = event.clientY - y;
-  if (!reviewSwipe.dragging) {
-    if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
-    reviewSwipe.dragging = true;
-    card.classList.add('is-dragging');
-  }
-  const direction = dx < 0 ? 1 : -1;
-  const next = card.closest('.answer-review').querySelector('[data-review-step="' + direction + '"]');
-  const resistance = next.disabled ? .28 : 1;
-  card.style.transform = reviewTransform(dx * resistance, dy * .16);
+  if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(event.clientY - y) * 1.35) stepReview(dx < 0 ? 1 : -1);
 });
-main.addEventListener('pointerup', event => finishReviewDrag(event, false));
-main.addEventListener('pointercancel', event => finishReviewDrag(event, true));
-main.addEventListener('lostpointercapture', event => finishReviewDrag(event, true));
 main.addEventListener('keydown', event => {
   if (!event.target.closest('.answer-review') || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
   event.preventDefault();
