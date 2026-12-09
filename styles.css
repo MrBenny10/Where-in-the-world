@@ -512,7 +512,11 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 
 .review-heading, .review-meta, .review-identity { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .review-heading > span { flex: none; font-size: .82rem; font-weight: 700; }
-.review-card { overflow: hidden; touch-action: pan-y pinch-zoom; }
+#content:has(.answer-review) { overflow-x: clip; }
+.review-card { overflow: hidden; touch-action: pan-y pinch-zoom; user-select: none; cursor: grab; transform-origin: 50% 85%; }
+.review-card img { -webkit-user-drag: none; }
+.review-card:is(.is-dragging,[data-settling]) { will-change: transform; }
+.review-card.is-dragging { cursor: grabbing; }
 .review-meta { border-bottom: 1px solid var(--border); padding: 7px 12px; }
 .review-topic, .review-status, .review-guess { font-size: .8rem; line-height: 1.25; }
 .review-topic, .review-guess, .review-identity p { color: var(--muted); }
