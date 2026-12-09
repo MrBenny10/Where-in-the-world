@@ -428,6 +428,9 @@ h1, h2, .brand { font-family: var(--display); font-weight: 800; letter-spacing: 
 .round-totals strong { font: 800 clamp(1.5rem, 5vw, 2rem)/1 var(--display); }
 .round-totals span { font-size: .78rem; font-weight: 750; text-transform: uppercase; }
 .round-next { display: flex; margin-top: 10px; }
+.result-links { display: flex; justify-content: center; gap: 8px; }
+.result-links button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.share-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .review-link { text-decoration: underline; }
 .answer-review h1 { font: 800 clamp(1.8rem, 6vw, 3rem)/1 var(--display); margin: 8px 0; }
 @media (max-width: 365px) {

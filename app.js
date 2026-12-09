@@ -3,10 +3,12 @@ import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, shuffle, streak,
 } from './learning.js?v=lesson-order';
-import { escape, icon, project, worldMap } from './visuals.js?v=zoom-to-dot';
+import { escape, icon, project, worldMap } from './visuals.js?v=share-results';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
 import { celebrate, clearConfetti } from './confetti.js?v=confetti-fade';
+
+const shareUrl = 'https://mrbenny10.github.io/Where-in-the-world/';
 
 const main = document.querySelector('#content');
 const nav = document.querySelector('#nav');
@@ -394,7 +396,36 @@ function renderQuickResult(active) {
     '<div class="round-totals"><div><strong>' + active.xp + ' XP</strong><span>This round</span></div><div><strong>' +
     days + (days === 1 ? ' day' : ' days') + '</strong><span>Streak</span></div></div></div>' +
     takeaway + button('Next round', '#quick', 'arrow', 'primary round-next') +
-    '<button class="hint-button review-link" data-review="open">Review answers</button></section>';
+    '<div class="result-links"><button class="hint-button review-link" type="button" data-review="open">Review answers</button>' +
+    '<button class="hint-button" type="button" data-share-results>' + icon('share', 18) + ' <span>Share results</span></button>' +
+    '</div><span class="share-status" role="status"></span></section>';
+}
+
+async function shareResults(active, target) {
+  const days = streak(progress);
+  const result = {
+    title: 'Where in the World?',
+    text: 'I got ' + active.correct + '/' + active.attempts.length + ' correct in Where in the World? 🌍\n' +
+      '🔥 Streak: ' + days + (days === 1 ? ' day' : ' days') + ' · +' + active.xp + ' XP this round',
+    url: shareUrl,
+  };
+  if (navigator.share) {
+    try {
+      await navigator.share(result);
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  const message = result.text + '\n' + result.url;
+  try {
+    await navigator.clipboard.writeText(message);
+    target.querySelector('span').textContent = 'Copied!';
+    const status = target.closest('.quick-result').querySelector('.share-status');
+    status.textContent = 'Results copied to clipboard.';
+  } catch {
+    window.prompt('Copy your results to share them', message);
+  }
 }
 
 function quizMapView(markers) {
@@ -606,6 +637,9 @@ main.addEventListener('click', event => {
     target.setAttribute('aria-expanded', String(travelDetails));
     target.textContent = travelDetails ? 'Close details' : 'Details';
     main.querySelector('#travel-facts').hidden = !travelDetails;
+  }
+  else if (target.hasAttribute('data-share-results') && session?.done && session.quick) {
+    void shareResults(session, target);
   }
   else if (target.hasAttribute('data-review') && session?.done && session.quick) {
     session.reviewOpen = target.dataset.review === 'open';
