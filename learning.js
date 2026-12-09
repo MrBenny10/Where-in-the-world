@@ -82,8 +82,17 @@ export function reviewKeys(progress, today = localDay()) {
       progress.cards[b].errors - progress.cards[a].errors);
 }
 
-export function lessonKeys(lesson) {
-  return lesson.ids.flatMap(id => (lesson.kind === 'region' ? ['country', 'capital', 'flag'] : [lesson.kind])
+export function shuffle(items) {
+  const order = [...items];
+  for (let index = order.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [order[index], order[swap]] = [order[swap], order[index]];
+  }
+  return order;
+}
+
+export function lessonKeys(lesson, ids = lesson.ids) {
+  return ids.flatMap(id => (lesson.kind === 'region' ? ['country', 'capital', 'flag'] : [lesson.kind])
     .map(kind => kind + ':' + id)).filter(key => questions[key]);
 }
 
@@ -99,7 +108,7 @@ export function quickKeys(completed) {
 }
 
 export function dailyKeys(progress, day = localDay()) {
-  const starter = lessons.slice(0, 5).flatMap(lessonKeys);
+  const starter = lessons.slice(0, 5).flatMap(lesson => lessonKeys(lesson));
   const number = Number(day.replaceAll('-', ''));
   const rotated = starter.map((_, index) => starter[(index * 7 + number) % starter.length]);
   return [...new Set([...reviewKeys(progress, day).slice(0, 3), ...rotated])].slice(0, 7);

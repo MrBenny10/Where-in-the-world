@@ -1,8 +1,8 @@
 import { capitalCoordinates, continents, countries, countryRegions, lessons, oceans } from './geography.js?v=world-195';
 import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
-  questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, streak,
-} from './learning.js?v=world-195';
+  questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, shuffle, streak,
+} from './learning.js?v=lesson-order';
 import { escape, icon, project, worldMap } from './visuals.js?v=zoom-to-dot';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
@@ -18,6 +18,7 @@ let canSave = Boolean(storage);
 let atlas;
 let session;
 let studyIndex = 0;
+let studyLesson;
 let mapSelection = '';
 let atlasView;
 let mapTab = 'country';
@@ -155,14 +156,16 @@ function renderQuick() {
 }
 
 function renderLesson(lesson) {
+  if (studyLesson?.id !== lesson.id) studyLesson = { id: lesson.id, ids: shuffle(lesson.ids) };
+  const { ids } = studyLesson;
   const collection = collections[lesson.kind] ?? countries;
-  const place = collection.find(item => item.id === lesson.ids[studyIndex]);
+  const place = collection.find(item => item.id === ids[studyIndex]);
   const country = Boolean(place.capital);
   return '<div class="narrow study-view"><div class="study-top">' +
     '<a class="back-link" href="#learn">' + icon('back', 18) + ' Learning path</a>' +
-    '<select id="study-place" aria-label="Study card">' + lesson.ids.map((_, index) =>
+    '<select id="study-place" aria-label="Study card">' + ids.map((_, index) =>
       '<option value="' + index + '"' + (index === studyIndex ? ' selected' : '') + '>Place ' + (index + 1) +
-      ' of ' + lesson.ids.length + '</option>').join('') + '</select></div>' +
+      ' of ' + ids.length + '</option>').join('') + '</select></div>' +
     '<div class="page-heading"><h1>' + lesson.title + '</h1></div>' +
     tabs('Study views', 'place', placeTab, [['map', 'Map'], ['details', 'Details']]) +
     '<article class="panel study-card">' + (placeTab === 'map' ? '<div class="map-frame">' +
@@ -171,7 +174,7 @@ function renderLesson(lesson) {
       placeDetails(place, lesson.kind === 'region' ? 'country' : lesson.kind) + '</div>') +
     '</article><div class="action-row study-actions">' +
     (studyIndex ? '<button class="button secondary" type="button" data-study="' + (studyIndex - 1) + '">Previous</button>' : '') +
-    (studyIndex < lesson.ids.length - 1 ? '<button class="button primary push" type="button" data-study="' + (studyIndex + 1) +
+    (studyIndex < ids.length - 1 ? '<button class="button primary push" type="button" data-study="' + (studyIndex + 1) +
       '">Next place</button>' : '') + button('Start quiz', '#practice/' + lesson.id, '', 'secondary') + '</div></div>';
 }
 
@@ -323,7 +326,7 @@ function startSession(id) {
     home = '#quick';
   } else if (lesson) {
     title = lesson.title;
-    keys = lessonKeys(lesson);
+    keys = lessonKeys(lesson, studyLesson?.id === id ? studyLesson.ids : shuffle(lesson.ids));
     home = '#lesson/' + lesson.id;
   } else if (destination) {
     title = 'Travel practice · ' + destination.name;
@@ -710,11 +713,13 @@ document.querySelector('.skip').addEventListener('click', event => {
 
 window.addEventListener('hashchange', () => {
   clearConfetti();
+  const [route, id] = currentRoute();
+  if (route !== 'practice' || studyLesson?.id !== id) studyLesson = undefined;
   travelDetails = false;
   factTab = 'capital';
   atlasView = undefined;
   listPage = 0;
-  placeTab = currentRoute()[0] === 'lesson' ? 'details' : 'map';
+  placeTab = route === 'lesson' ? 'details' : 'map';
   session = null;
   studyIndex = 0;
   render('card');
