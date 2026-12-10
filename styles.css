@@ -705,3 +705,17 @@ body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; m
 
 .grand-states { margin-top: 10px; }
 .grand-states p { margin: 4px 0 10px; }
+
+.play-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.play-toolbar .round-progress { flex: 1; }
+.daily-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; flex: none; color: var(--deep); font-size: .82rem; font-weight: 750; }
+@media (max-width: 530px) {
+  .play-toolbar .round-segments { display: none; }
+}
+.explore-options { display: grid; gap: 10px; }
+.explore-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px; color: var(--deep); text-decoration: none; }
+.explore-option:hover { background: #e8efdf; }
+.explore-option h2 { margin: 0; font-size: 1.38rem; }
+.explore-option p { margin: 2px 0 0; color: var(--muted); line-height: 1.35; }
+.travel-picker-top { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.travel-picker-top a { display: inline-flex; gap: 4px; align-items: center; color: var(--deep); font-size: .75rem; font-weight: 750; min-height: 28px; }

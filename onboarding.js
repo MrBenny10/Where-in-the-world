@@ -1,12 +1,13 @@
 const key = 'where-in-the-world.tour.v1';
 const steps = [
   ['quick', '.brand', 'Find your way around', 'Learn geography in short rounds at your own pace. You can skip this tour or replay it from Settings.'],
-  ['quick', '.quick-training .quick-copy, #nav a[href="#quick"]', 'Start with Quick', 'Study three cards, then take a short map, flag, and capital quiz. There’s no timer.'],
+  ['quick', '.quick-training .quick-copy, #nav a[href="#quick"]', 'Start with Play', 'Study three cards, then take a short map, flag, and capital quiz. There’s no timer.'],
   ['learn', '.list-view .segmented, #nav a[href="#learn"]', 'Pick a lesson', 'Browse Basics, Regions, and Countries. Each place card combines a map, flag, capital, and clue, followed by a quick recall.'],
-  ['daily', '.practice-list h2, #nav a[href="#learn"]', 'Practice a little each day', 'Open Learn → Practice for the daily challenge and questions due for review. Missed answers can come back in the same quiz.'],
+  ['daily', '.daily-link, #nav a[href="#quick"]', 'Practice a little each day', 'Start the daily challenge from Play. For questions due for review, open Learn → Practice. Missed answers can come back in the same quiz.'],
   ['quick-quiz', '#question-title, #nav a[href="#quick"]', 'Get help and review answers', 'In a quiz, tap the map or use text clues. Hints are there if you get stuck. Quick results let you review each answer or share your score and streak.'],
-  ['explore', '.atlas-toolbar, #nav a[href="#explore"]', 'Explore the atlas', 'Drag the map, pinch or use + and − to zoom, and tap the globe icon to zoom out. Pick a country, continent, or ocean to learn about it.'],
-  ['travel', '.travel-picker, #nav a[href="#travel"]', 'Learn before you travel', 'Tap a country on the map or choose a destination from the list, then practice its location, flag, and capital.'],
+  ['explore', '.explore-options, #nav a[href="#explore"]', 'Choose how to explore', 'Open World Atlas to browse the map, or choose Travel Mode to learn about a destination.'],
+  ['atlas', '.atlas-toolbar, #nav a[href="#explore"]', 'Explore the atlas', 'Drag the map, pinch or use + and − to zoom, and tap the globe icon to zoom out. Pick a country, continent, or ocean to learn about it.'],
+  ['travel', '.travel-picker, #nav a[href="#explore"]', 'Learn before you travel', 'Tap a country on the map or choose a destination from the list, then practice its location, flag, and capital.'],
   ['progress', '.stat-grid .stat, #nav a[href="#progress"]', 'See what you’ve learned', 'Track your streak, XP, accuracy, and completed lessons. Check Activity for your last seven days and Badges for achievements.'],
   ['progress', '[data-open-settings]', 'Find these tips again', 'Open Settings to replay the tour or turn onboarding tips off. Your learning progress is saved on this device.'],
 ];

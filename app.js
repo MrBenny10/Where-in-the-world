@@ -6,7 +6,7 @@ import {
 import { escape, icon, mapControls, project, worldMap } from './visuals.js?v=state-zoom';
 import { connectMap, focusMap, mapViewBox, readMapView, stateFrame, worldView } from './map-navigation.js?v=state-zoom';
 
-import { setupOnboarding } from './onboarding.js?v=tour-navigation';
+import { setupOnboarding } from './onboarding.js?v=four-tabs';
 import { celebrate, clearConfetti } from './confetti.js?v=confetti-fade';
 
 const shareUrl = 'https://mrbenny10.github.io/Where-in-the-world/';
@@ -33,8 +33,8 @@ let factTab = 'capital';
 let aboutTab = 'data';
 
 const routes = [
-  ['quick', 'Quick', 'bolt'], ['learn', 'Learn', 'book'], ['explore', 'Explore', 'compass'],
-  ['travel', 'Travel', 'plane'], ['progress', 'Progress', 'chart'],
+  ['quick', 'Play', 'bolt'], ['learn', 'Learn', 'book'], ['explore', 'Explore', 'compass'],
+  ['progress', 'Progress', 'chart'],
 ];
 
 function persist() {
@@ -148,7 +148,8 @@ function renderQuick(index = studyIndex) {
   const detail = kind === 'capital' ? place.id === 'ZA' ? place.capitalFact : '' :
     kind === 'flag' ? place.flagHint : place.hint;
   return '<section class="quick-session quick-training quick-' + kind + '">' +
-    roundProgress('Learn', index, keys.length) +
+    '<div class="play-toolbar">' + roundProgress('Quick quiz', index, keys.length) +
+    '<a class="daily-link" href="#practice/daily">' + icon('spark', 17) + ' Daily challenge</a></div>' +
     '<article class="quick-card"><div class="quick-copy">' +
     (kind === 'capital' ? '<p class="quick-skill">Capital of ' + escape(place.name) + '</p>' : '') +
     '<h1 id="quick-card-title" tabindex="-1">' + escape(kind === 'capital' ? place.capital : place.name) + '</h1>' +
@@ -261,7 +262,16 @@ function updateExplore() {
 }
 
 function renderExplore() {
-  return '<div class="narrow atlas-view">' + heading('Explore the world', 'Pinch to zoom or drag to explore. Tap a country to select it.') +
+  return '<div class="narrow explore-menu">' + heading('Explore', 'Browse the world map or learn about a destination.') +
+    '<div class="explore-options">' +
+    '<a class="panel explore-option" href="#atlas"><span class="tile-icon blue">' + icon('globe', 26) +
+    '</span><div><h2>World Atlas</h2><p>Browse countries, continents, and oceans.</p></div>' + icon('chevron', 18) + '</a>' +
+    '<a class="panel explore-option" href="#travel"><span class="tile-icon mint">' + icon('plane', 26) +
+    '</span><div><h2>Travel Mode</h2><p>Pick a destination and practice its geography.</p></div>' + icon('chevron', 18) + '</a></div></div>';
+}
+
+function renderAtlas() {
+  return '<div class="narrow atlas-view">' + heading('World Atlas', 'Pinch to zoom or drag to explore. Tap a country to select it.', ['Explore', '#explore']) +
     tabs('Map category', 'map', mapTab, [['country','Countries'], ['continent','Continents'], ['ocean','Oceans']]) +
     '<div class="atlas-toolbar"><div class="atlas-controls"><label for="place-select">Find a place</label>' +
     '<select id="place-select">' + explorePickerOptions() + '</select></div>' +
@@ -331,7 +341,8 @@ function updateTravelDestination(view) {
 function renderTravel() {
   const place = selectedTravelPlace();
   return '<section class="travel-view" aria-labelledby="travel-title"><h1 class="travel-title" id="travel-title">Travel mode</h1><div id="travel-map" class="map-frame travel-map">' +
-    travelMap(place) + '</div><div class="travel-picker"><label for="destination">Destination</label>' +
+    travelMap(place) + '</div><div class="travel-picker"><div class="travel-picker-top">' +
+    '<label for="destination">Destination</label><a href="#explore">' + icon('back', 14) + ' Explore</a></div>' +
     '<select id="destination"><option value="">Choose or tap the map</option>' +
     '<optgroup label="Available to practice">' + travelOptions(countries) + '</optgroup>' + atlasTravelOptions() +
     '</select></div><div id="travel-tray" aria-live="polite">' + travelTray(place) + '</div></section>';
@@ -393,6 +404,7 @@ function startSession(id) {
     home = '#travel';
   } else if (id === 'daily') {
     title = 'Daily challenge';
+    home = '#quick';
     keys = progress.daily[day] ? [] : dailyKeys(progress, day);
   } else if (id === 'review') {
     title = 'Review practice';
@@ -639,10 +651,10 @@ function showTourPage(page) {
 
 function render(transition = '') {
   const [route, id] = currentRoute();
-  const page = tourPage === 'daily' ? 'learn' : tourPage === 'quick-quiz' ? 'quick' : tourPage ?? route;
+  const page = tourPage === 'daily' || tourPage === 'quick-quiz' ? 'quick' : tourPage ?? route;
   document.body.dataset.route = page;
-  const current = (page === 'practice' && id?.startsWith('quick-')) || page === 'review-preview' ? 'quick' :
-    page === 'us-states' || id?.startsWith('us-states-') ? 'travel' :
+  const current = (page === 'practice' && (id?.startsWith('quick-') || id === 'daily')) || page === 'review-preview' ? 'quick' :
+    ['atlas', 'travel', 'us-states'].includes(page) || id?.startsWith('us-states-') || id?.startsWith('travel-') ? 'explore' :
     page === 'lesson' || page === 'practice' ? 'learn' : page;
   nav.innerHTML = routes.map(([key, label, glyph]) =>
     '<a href="#' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' + icon(glyph, 19) + '<span>' + label + '</span></a>').join('');
@@ -652,10 +664,10 @@ function render(transition = '') {
   let view;
   if (tourPage === 'quick-quiz') {
     view = renderPractice(startSession('quick-' + progress.quickCompleted));
-  } else if (tourPage === 'quick') {
+  } else if (tourPage === 'quick' || tourPage === 'daily') {
     view = renderQuick(0);
-  } else if (tourPage === 'learn' || tourPage === 'daily') {
-    view = renderLearn(tourPage === 'daily' ? 'practice' : 'basics');
+  } else if (tourPage === 'learn') {
+    view = renderLearn('basics');
   } else if (tourPage === 'progress') {
     view = renderProgress('stats');
   } else if (page === 'lesson') {
@@ -679,7 +691,7 @@ function render(transition = '') {
     if (!session || session.id !== id) session = startSession(id);
     if (session) view = renderPractice(session);
   } else {
-    const pages = { quick: renderQuick, learn: renderLearn, explore: renderExplore, travel: renderTravel, 'us-states': renderStates, progress: renderProgress, about: renderAbout };
+    const pages = { quick: renderQuick, learn: renderLearn, explore: renderExplore, atlas: renderAtlas, travel: renderTravel, 'us-states': renderStates, progress: renderProgress, about: renderAbout };
     if (Object.hasOwn(pages, page)) view = pages[page]();
   }
   main.dataset.transition = transition;
@@ -826,7 +838,7 @@ main.addEventListener('click', event => {
     if (tab === 'progress') progressTab = value;
     if (tab === 'place') {
       const currentMap = main.querySelector('[data-map-surface]');
-      if (currentRoute()[0] === 'explore' && currentMap) atlasView = readMapView(currentMap);
+      if (currentRoute()[0] === 'atlas' && currentMap) atlasView = readMapView(currentMap);
       placeTab = value;
     }
     if (tab === 'fact') factTab = value;
@@ -925,7 +937,7 @@ fetch('./data/map.json?v=quiz-play').then(response => {
   }
   const [page] = currentRoute();
   if (page === 'travel') updateTravelDestination();
-  else if (page === 'explore') {
+  else if (page === 'atlas') {
     if (mapTab === 'country') main.querySelector('#place-select').innerHTML = explorePickerOptions();
     updateExplore();
   } else render();
