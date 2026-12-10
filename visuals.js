@@ -1,4 +1,4 @@
-import { mapViewBox, worldView } from './map-navigation.js?v=zoom-to-dot';
+import { mapViewBox, worldView } from './map-navigation.js?v=state-zoom';
 
 const paths = {
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5Z"/>',
@@ -44,11 +44,11 @@ export function project(lon, lat) {
 export const escape = value => String(value).replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
-function mapControls() {
+export function mapControls(resetLabel = 'Reset to world view') {
   const actions = [
     ['out', 'Zoom out', '<span aria-hidden="true">−</span>'],
     ['in', 'Zoom in', '<span aria-hidden="true">+</span>'],
-    ['reset', 'Reset to world view', icon('globe', 19)],
+    ['reset', resetLabel, icon('globe', 19)],
   ];
   return '<div class="map-controls" role="group" aria-label="Map controls">' + actions.map(([action, label, content]) =>
     '<button type="button" data-map-action="' + action + '" aria-label="' + label + '" title="' + label + '">' +

@@ -3,8 +3,8 @@ import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, shuffle, streak,
 } from './learning.js?v=us-states';
-import { escape, icon, project, worldMap } from './visuals.js?v=onboarding';
-import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
+import { escape, icon, mapControls, project, worldMap } from './visuals.js?v=state-zoom';
+import { connectMap, focusMap, mapViewBox, readMapView, stateFrame, worldView } from './map-navigation.js?v=state-zoom';
 
 import { setupOnboarding } from './onboarding.js?v=tour-navigation';
 import { celebrate, clearConfetti } from './confetti.js?v=confetti-fade';
@@ -162,7 +162,7 @@ function renderQuick(index = studyIndex) {
     '</div></section>';
 }
 
-function stateMap(active = '', discover = false) {
+function stateMap(active = '', discover = false, view = worldView) {
   const paths = collections.state.map(state => {
     const action = discover ? ' data-map-answer="' + state.name + '"' : '';
     return '<path class="us-state' + (state.id === active ? ' us-state-active' : '') +
@@ -171,7 +171,10 @@ function stateMap(active = '', discover = false) {
   const label = discover ? 'Map of the 50 U.S. states. Tap a state or choose Use text clues.' :
     (collections.state.find(state => state.id === active)?.name ?? 'United States') + ' highlighted on the U.S. map';
   return '<svg class="world-map us-map' + (discover ? ' us-map-quiz' : '') +
-    '" viewBox="-64 4 1028 612" role="img" aria-label="' + label + '">' + paths + '</svg>';
+    '" viewBox="' + mapViewBox(view, stateFrame) + '" data-map-surface data-map-region="us-states" data-zoom="' +
+    view.zoom + '" tabindex="0" role="group" aria-label="' + label +
+    ' Use plus and minus to zoom, arrow keys to pan, and Home to reset.">' +
+    '<g transform="translate(64 -4)">' + paths + '</g></svg>' + mapControls('Reset to U.S. view');
 }
 
 function renderStates() {
@@ -576,7 +579,7 @@ function renderPractice(active) {
     '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + percent + '%"></span></div>';
   return '<div class="narrow practice' + (active.quick ? ' quick-session quick-quiz' : '') + '">' + toolbar +
     '<section class="panel quiz-card"><div class="panel-body question-heading"><h1 id="question-title" tabindex="-1">' + prompt + '</h1></div>' +
-    (stateMapVisible ? '<div class="map-frame">' + stateMap(answered ? question.place.id : '', !answered) + '</div>' :
+    (stateMapVisible ? '<div class="map-frame">' + stateMap(answered ? question.place.id : '', !answered, active.response?.mapView) + '</div>' :
       mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
       mode: answered ? 'quiz-answered' : 'quiz', active: answered && question.kind === 'country' ? question.place.id : '', markers,
       areaAnswer: answered ? undefined : mapAreaAnswer(question.kind), mapFeedback, view: mapView,
@@ -693,6 +696,7 @@ function grade(answer, target, event) {
   session.xp += progress.xp - before;
   let point;
   let mapView;
+  if (mapTarget && question.kind === 'state' && correct) mapView = readMapView(mapTarget.ownerSVGElement);
   if (mapTarget && question.kind !== 'state') {
     const svg = mapTarget.ownerSVGElement;
     if (pointer) {

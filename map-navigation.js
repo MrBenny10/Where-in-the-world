@@ -7,6 +7,8 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export const worldView = { x: 0, y: 0, zoom: 1 };
 
+export const stateFrame = { width: 1028, height: 612, worldWidth: 1028, worldHeight: 612, margin: 0 };
+
 const standardFrame = { width: WIDTH, height: HEIGHT, margin: 0 };
 let mapResizeObserver;
 
@@ -19,8 +21,8 @@ function limitOrigin(value, worldSize, visibleSize, margin) {
 export function constrainView(x, y, zoom, frame = standardFrame) {
   zoom = clamp(zoom, 1, frame.maxZoom ?? MAX_ZOOM);
   return {
-    x: limitOrigin(x, WIDTH, frame.width / zoom, zoom === 1 ? 0 : frame.margin),
-    y: limitOrigin(y, HEIGHT, frame.height / zoom, zoom === 1 ? 0 : frame.margin),
+    x: limitOrigin(x, frame.worldWidth ?? WIDTH, frame.width / zoom, zoom === 1 ? 0 : frame.margin),
+    y: limitOrigin(y, frame.worldHeight ?? HEIGHT, frame.height / zoom, zoom === 1 ? 0 : frame.margin),
     zoom,
   };
 }
@@ -58,7 +60,8 @@ export function connectMap(root, retainedView) {
   // otherwise crops off islands even when the nominal viewBox contains them.
   const fitViewport = fullScreen || svg.hasAttribute('data-crop-map');
   const margin = fullScreen ? 200 : Infinity;
-  let dimensions = fitViewport ? viewportFrame(svg, margin) : standardFrame;
+  const isStateMap = svg.dataset.mapRegion === 'us-states';
+  let dimensions = fitViewport ? viewportFrame(svg, margin) : isStateMap ? stateFrame : standardFrame;
   const resetView = () => constrainView(0, 0, 1, dimensions);
   const markers = svg.querySelectorAll('.map-pin');
   const initialPoint = markers.length === 1 ? markers[0].transform.baseVal.getItem(0).matrix : null;
