@@ -3,7 +3,7 @@ import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, shuffle, streak,
 } from './learning.js?v=us-states';
-import { escape, icon, mapControls, project, worldMap } from './visuals.js?v=state-zoom';
+import { escape, icon, mapControls, project, worldMap } from './visuals.js?v=play-gamepad';
 import { connectMap, focusMap, mapViewBox, readMapView, stateFrame, worldView } from './map-navigation.js?v=state-zoom';
 
 import { setupOnboarding } from './onboarding.js?v=four-tabs';
@@ -33,7 +33,7 @@ let factTab = 'capital';
 let aboutTab = 'data';
 
 const routes = [
-  ['quick', 'Play', 'bolt'], ['learn', 'Learn', 'book'], ['explore', 'Explore', 'compass'],
+  ['quick', 'Play', 'gamepad'], ['learn', 'Learn', 'book'], ['explore', 'Explore', 'compass'],
   ['progress', 'Progress', 'chart'],
 ];
 
