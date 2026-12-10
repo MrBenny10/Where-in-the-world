@@ -180,7 +180,10 @@ function stateMap(active = '', discover = false, view = worldView) {
 function renderStates() {
   return '<div class="narrow list-view">' + heading('Learn the U.S. states',
     'Explore all 50 states by region. Learn their locations and capitals, then try a short map quiz.',
-    ['Travel', '#travel']) + lessonList(lessons.filter(lesson => lesson.kind === 'state')) + '</div>';
+    ['Travel', '#travel']) + lessonList(lessons.filter(lesson => lesson.kind === 'state')) +
+    '<section class="panel panel-body grand-states"><h2>Grand States Quiz</h2>' +
+    '<p>Put it all together with 10 randomly selected states from across the country.</p>' +
+    button('Start Grand States Quiz', '#practice/us-states-grand') + '</section></div>';
 }
 
 function renderLesson(lesson) {
@@ -376,6 +379,10 @@ function startSession(id) {
     title = 'Quick quiz';
     keys = quickKeys(quickNumber);
     home = '#quick';
+  } else if (id === 'us-states-grand') {
+    title = 'Grand States Quiz';
+    keys = shuffle(collections.state).slice(0, 10).map(state => 'state:' + state.id);
+    home = '#us-states';
   } else if (lesson) {
     title = lesson.title + ' · Quick recall';
     keys = recallKeys(lesson, studyLesson?.id === id ? studyLesson.ids : shuffle(lesson.ids));
@@ -546,8 +553,9 @@ function renderPractice(active) {
     return '<section class="narrow panel panel-body result"><span class="tile-icon yellow">' + icon('trophy', 34) +
       '</span><h1>Practice complete</h1><p>' + active.title + '</p><div class="result-stats"><div><strong>' + active.correct + ' / ' +
       active.keys.length + '</strong><span>Correct answers</span></div><div><strong>+' + active.xp +
-      '</strong><span>XP earned</span></div></div><div class="action-row">' + button('Keep learning', active.lesson?.kind === 'state' ? '#us-states' : '#learn') +
-      button('View progress', '#progress', '', 'secondary') + '</div></section>';
+      '</strong><span>XP earned</span></div></div><div class="action-row">' + button('Keep learning', active.lesson?.kind === 'state' || active.id === 'us-states-grand' ? '#us-states' : '#learn') +
+      (active.lesson?.kind === 'state' ? button('Grand States Quiz', '#practice/us-states-grand', '', 'secondary') :
+        button('View progress', '#progress', '', 'secondary')) + '</div></section>';
   }
   const question = questions[active.keys[active.index]];
   const options = optionsFor(question, active.index, active.total);

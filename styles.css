@@ -702,3 +702,6 @@ body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; m
 .us-map-quiz [data-map-answer] { cursor: pointer; }
 .us-map-quiz [data-map-answer]:hover { fill: #d9e6bf; }
 .practice .us-map.world-map { max-height: clamp(140px, 39dvh, 350px); }
+
+.grand-states { margin-top: 10px; }
+.grand-states p { margin: 4px 0 10px; }
