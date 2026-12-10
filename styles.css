@@ -693,3 +693,12 @@ body[data-route="travel"] .tabs a { flex: 1; flex-direction: column; gap: 3px; m
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+.travel-state-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.travel-state-actions .button { flex: 1 1 auto; padding-inline: 8px; min-height: 44px; }
+.us-map { background: #b7d6d9; }
+.us-state { fill: var(--canvas); stroke: #53766a; stroke-width: 1; }
+.us-map .us-state-active { fill: var(--accent); stroke: var(--deep); stroke-width: 2; }
+.us-map-quiz [data-map-answer] { cursor: pointer; }
+.us-map-quiz [data-map-answer]:hover { fill: #d9e6bf; }
+.practice .us-map.world-map { max-height: clamp(140px, 39dvh, 350px); }

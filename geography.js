@@ -1,3 +1,4 @@
+import { stateDivisions } from './data/us-states.js';
 import { additionalCountries } from './data/country-curriculum.js?v=world-195';
 
 export const continents = [
@@ -90,6 +91,10 @@ export const lessons = [
     kind: 'region', icon: 'map', color, ids: beginnerCountries.filter(place => place.region === region).map(place => place.id),
   })),
   ...countryLessons,
+  ...stateDivisions.map(([title, ids], index) => ({
+    id: 'us-states-' + index, title, ids, kind: 'state', icon: 'map', color: 'mint',
+    subtitle: 'Find the states and learn their capitals.',
+  })),
 ];
 
 // Capital distractors are cities in the same country, including former capitals where appropriate.

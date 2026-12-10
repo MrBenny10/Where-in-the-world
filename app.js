@@ -1,8 +1,8 @@
-import { capitalCoordinates, continents, countries, countryRegions, lessons, oceans } from './geography.js?v=world-195';
+import { capitalCoordinates, continents, countries, countryRegions, lessons, oceans } from './geography.js?v=us-states';
 import {
   achievements, blankProgress, collections, dailyKeys, lessonKeys, localDay, optionsFor, orderQuiz,
   questions, quickKeys, readProgress, recordAnswer, repeatMiss, reviewKeys, saveProgress, shiftDay, shuffle, streak,
-} from './learning.js?v=lesson-order';
+} from './learning.js?v=us-states';
 import { escape, icon, project, worldMap } from './visuals.js?v=onboarding';
 import { connectMap, focusMap, readMapView } from './map-navigation.js?v=zoom-to-dot';
 
@@ -162,12 +162,31 @@ function renderQuick(index = studyIndex) {
     '</div></section>';
 }
 
+function stateMap(active = '', discover = false) {
+  const paths = collections.state.map(state => {
+    const action = discover ? ' data-map-answer="' + state.name + '"' : '';
+    return '<path class="us-state' + (state.id === active ? ' us-state-active' : '') +
+      '" d="' + state.shape + '"' + action + '/>';
+  }).join('');
+  const label = discover ? 'Map of the 50 U.S. states. Tap a state or choose Use text clues.' :
+    (collections.state.find(state => state.id === active)?.name ?? 'United States') + ' highlighted on the U.S. map';
+  return '<svg class="world-map us-map' + (discover ? ' us-map-quiz' : '') +
+    '" viewBox="-64 4 1028 612" role="img" aria-label="' + label + '">' + paths + '</svg>';
+}
+
+function renderStates() {
+  return '<div class="narrow list-view">' + heading('Learn the U.S. states',
+    'Explore all 50 states by region. Learn their locations and capitals, then try a short map quiz.',
+    ['Travel', '#travel']) + lessonList(lessons.filter(lesson => lesson.kind === 'state')) + '</div>';
+}
+
 function renderLesson(lesson) {
   if (studyLesson?.id !== lesson.id) studyLesson = { id: lesson.id, ids: shuffle(lesson.ids) };
   const { ids } = studyLesson;
   const collection = collections[lesson.kind] ?? countries;
   const place = collection.find(item => item.id === ids[studyIndex]);
-  const country = Boolean(place.capital);
+  const state = lesson.kind === 'state';
+  const country = Boolean(place.capital) && !state;
   const last = studyIndex === ids.length - 1;
   const clue = lesson.kind === 'flag' ? place.flagHint : country ? place.hint : place.fact || place.hint;
   const capital = country && hasCapitalContext(place) ? place.capitalFact : '';
@@ -175,14 +194,15 @@ function renderLesson(lesson) {
     ? { ...place, name: place.capital, lon: capitalCoordinates[place.id][0], lat: capitalCoordinates[place.id][1] }
     : place;
   return '<section class="quick-session lesson-journey"><div class="study-top">' +
-    '<a class="back-link" href="#learn">' + icon('back', 18) + ' Learning path</a>' +
+    '<a class="back-link" href="' + (state ? '#us-states' : '#learn') + '">' + icon('back', 18) + (state ? ' U.S. states' : ' Learning path') + '</a>' +
     '<span>' + escape(lesson.title) + '</span></div>' +
     roundProgress('Place', studyIndex, ids.length) +
     '<article class="panel study-card journey-card"><div class="journey-identity"><div>' +
     '<h1 id="lesson-place-title" tabindex="-1">' + escape(place.name) + '</h1>' +
-    (country ? '<p>Capital · <strong>' + escape(place.capital) + '</strong></p>' : '') +
+    (place.capital ? '<p>Capital · <strong>' + escape(place.capital) + '</strong></p>' : '') +
     '</div>' + (country ? flagImage(place, 'Flag of ' + place.name) : '') + '</div>' +
-    (atlas ? '<div class="map-frame">' + placeMap(mapPlace, country ? 'country' : lesson.kind, country) + '</div>' : '') +
+    (state ? '<div class="map-frame">' + stateMap(place.id) + '</div>' :
+      atlas ? '<div class="map-frame">' + placeMap(mapPlace, country ? 'country' : lesson.kind, country) + '</div>' : '') +
     '<div class="journey-clue"><p>' + escape(clue) + '</p>' +
     (capital && lesson.kind === 'capital' ? '<p>' + escape(capital) + '</p>' : '') + '</div></article>' +
     '<div class="action-row study-actions">' +
@@ -194,7 +214,7 @@ function renderLesson(lesson) {
 
 function recallKeys(lesson, ids) {
   const keys = lessonKeys(lesson, ids);
-  if (lesson.kind !== 'region') return keys.slice(0, 3);
+  if (lesson.kind !== 'region') return keys.slice(0, lesson.kind === 'state' ? 5 : 3);
   const seen = new Set();
   return ['country', 'flag', 'capital'].flatMap(kind => {
     const options = keys.filter(key => questions[key].kind === kind);
@@ -286,7 +306,9 @@ function travelTray(place) {
     '<p><strong>Location</strong> ' + escape(place.hint) + '</p><p><strong>Flag</strong> ' + escape(place.flagHint) + '</p>' +
     (hasCapitalContext(place) ?
       '<p class="travel-capitals">' + escape(place.capitalFact) + '</p>' : '') + '</div>' +
-    button('Practice ' + escape(place.name), '#practice/travel-' + place.id) + '</section>';
+    (place.id === 'US' ? '<div class="travel-state-actions">' + button('Practice United States', '#practice/travel-US', '', 'secondary') +
+      button('Learn U.S. states', '#us-states') + '</div>' :
+      button('Practice ' + escape(place.name), '#practice/travel-' + place.id)) + '</section>';
 }
 
 function updateTravelDestination(view) {
@@ -521,13 +543,18 @@ function renderPractice(active) {
     return '<section class="narrow panel panel-body result"><span class="tile-icon yellow">' + icon('trophy', 34) +
       '</span><h1>Practice complete</h1><p>' + active.title + '</p><div class="result-stats"><div><strong>' + active.correct + ' / ' +
       active.keys.length + '</strong><span>Correct answers</span></div><div><strong>+' + active.xp +
-      '</strong><span>XP earned</span></div></div><div class="action-row">' + button('Keep learning', '#learn') +
+      '</strong><span>XP earned</span></div></div><div class="action-row">' + button('Keep learning', active.lesson?.kind === 'state' ? '#us-states' : '#learn') +
       button('View progress', '#progress', '', 'secondary') + '</div></section>';
   }
   const question = questions[active.keys[active.index]];
   const options = optionsFor(question, active.index, active.total);
   const onMap = ['country', 'continent', 'ocean'].includes(question.kind);
   const markers = options.map(name => collections[question.kind].find(place => place.name === name));
+  const stateQuestion = question.kind === 'state';
+  const stateMapVisible = stateQuestion && !active.textClues;
+  const textCapital = stateQuestion && active.textClues;
+  const revealedAnswer = textCapital ? question.place.capital : question.answer;
+  const hint = textCapital ? 'The capital starts with “' + question.place.capital[0] + '”.' : questionHint(question);
   const mapQuestion = onMap && Boolean(atlas) && !active.textClues;
   const answered = Boolean(active.response);
   const defaultView = active.quick && mapQuestion ? quizMapView(markers) : undefined;
@@ -538,7 +565,7 @@ function renderPractice(active) {
     correct: active.response.correct,
   } : null;
   const percent = Math.floor(active.index / active.keys.length * 100);
-  const prompt = onMap && !mapQuestion ? 'Which description fits ' + question.place.name + '?' :
+  const prompt = textCapital ? 'Which city is the capital of ' + question.place.name + '?' : onMap && !mapQuestion ? 'Which description fits ' + question.place.name + '?' :
     active.quick && mapQuestion ? 'Find ' + question.place.name + '.' : answerPrompt(question);
   const exit = '<a class="back-link" href="' + active.home + '">' + icon('back', 18) + ' Exit quiz</a>';
   const toolbar = active.quick ? '<div class="quick-quiz-top">' +
@@ -549,26 +576,27 @@ function renderPractice(active) {
     '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + percent + '%"></span></div>';
   return '<div class="narrow practice' + (active.quick ? ' quick-session quick-quiz' : '') + '">' + toolbar +
     '<section class="panel quiz-card"><div class="panel-body question-heading"><h1 id="question-title" tabindex="-1">' + prompt + '</h1></div>' +
-    (mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
+    (stateMapVisible ? '<div class="map-frame">' + stateMap(answered ? question.place.id : '', !answered) + '</div>' :
+      mapQuestion ? '<div class="map-frame' + (answered ? ' map-answered' : '') + '">' + worldMap(atlas, {
       mode: answered ? 'quiz-answered' : 'quiz', active: answered && question.kind === 'country' ? question.place.id : '', markers,
       areaAnswer: answered ? undefined : mapAreaAnswer(question.kind), mapFeedback, view: mapView,
     }) + '</div>' : question.kind === 'flag' ? '<div class="quiz-flag">' +
       flagImage(question.place, question.place.flagHint, 'quiz-flag-image') + '</div>' : '') +
-    '<div class="panel-body">' + (answered ? '' : mapQuestion ?
+    '<div class="panel-body">' + (answered ? '' : mapQuestion || stateMapVisible ?
       '<p class="map-instruction">' + (question.kind === 'ocean' ? 'Tap a marker on the water.' : 'Tap a place on the map.') + '</p>' :
       '<div class="choices">' + options.map((option, index) => '<button type="button" class="choice" data-answer="' +
-        escape(option) + '">' + escape(onMap ? markers[index].hint : option) + '</button>').join('') + '</div>') +
+        escape(option) + '">' + escape(stateQuestion ? markers[index].capital : onMap ? markers[index].hint : option) + '</button>').join('') + '</div>') +
     (answered ? '<div class="feedback ' + (active.response.correct ? 'good' : 'miss') + '" id="answer-feedback" tabindex="-1"><strong>' +
-      (active.response.correct ? 'Correct!' : 'The answer is ' + escape(question.answer) + '.') + '</strong><p>' +
+      (active.response.correct ? 'Correct!' : 'The answer is ' + escape(revealedAnswer) + '.') + '</strong><p>' +
       (question.kind === 'capital' ? question.place.capitalFact : question.kind === 'flag' ? question.place.flagHint :
         question.place.fact ?? question.place.hint) + '</p></div><div class="action-row"><button type="button" class="button primary push" data-next>' +
         (active.index + 1 === active.keys.length ? 'See results' : 'Continue') + icon('arrow', 18) + '</button></div>' :
       '<div class="quiz-tools"><button class="hint-button" type="button" data-hint aria-controls="quiz-hint" aria-expanded="' + Boolean(active.hintVisible) +
       '">' + icon('bulb', 18) + '<span>' + (active.hintVisible ? 'Hide hint' : 'Show a hint') + '</span></button>' +
-      (onMap && atlas ? '<button class="hint-button map-mode" type="button" data-map-mode>' +
+      ((onMap && atlas || stateQuestion) ? '<button class="hint-button map-mode" type="button" data-map-mode>' +
         (active.textClues ? 'Use the map' : 'Use text clues') + '</button>' : '') + '</div>' +
       '<div role="status"><p class="hint-copy" id="quiz-hint"' + (active.hintVisible ? '' : ' hidden') + '>' +
-      escape(questionHint(question)) + '</p></div>') +
+      escape(hint) + '</p></div>') +
     '</div></section></div>';
 }
 
@@ -603,6 +631,7 @@ function render(transition = '') {
   const page = tourPage === 'daily' ? 'learn' : tourPage === 'quick-quiz' ? 'quick' : tourPage ?? route;
   document.body.dataset.route = page;
   const current = (page === 'practice' && id?.startsWith('quick-')) || page === 'review-preview' ? 'quick' :
+    page === 'us-states' || id?.startsWith('us-states-') ? 'travel' :
     page === 'lesson' || page === 'practice' ? 'learn' : page;
   nav.innerHTML = routes.map(([key, label, glyph]) =>
     '<a href="#' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' + icon(glyph, 19) + '<span>' + label + '</span></a>').join('');
@@ -639,7 +668,7 @@ function render(transition = '') {
     if (!session || session.id !== id) session = startSession(id);
     if (session) view = renderPractice(session);
   } else {
-    const pages = { quick: renderQuick, learn: renderLearn, explore: renderExplore, travel: renderTravel, progress: renderProgress, about: renderAbout };
+    const pages = { quick: renderQuick, learn: renderLearn, explore: renderExplore, travel: renderTravel, 'us-states': renderStates, progress: renderProgress, about: renderAbout };
     if (Object.hasOwn(pages, page)) view = pages[page]();
   }
   main.dataset.transition = transition;
@@ -664,7 +693,7 @@ function grade(answer, target, event) {
   session.xp += progress.xp - before;
   let point;
   let mapView;
-  if (mapTarget) {
+  if (mapTarget && question.kind !== 'state') {
     const svg = mapTarget.ownerSVGElement;
     if (pointer) {
       const position = new DOMPoint(origin.x, origin.y).matrixTransform(svg.getScreenCTM().inverse());

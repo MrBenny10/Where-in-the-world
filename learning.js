@@ -1,7 +1,8 @@
-import { capitalDistractors, continents, countries, lessons, oceans } from './geography.js?v=world-195';
+import { states } from './data/us-states.js';
+import { capitalDistractors, continents, countries, lessons, oceans } from './geography.js?v=us-states';
 
 const STORAGE_KEY = 'where-in-the-world.v1';
-export const collections = { continent: continents, ocean: oceans, country: countries, capital: countries, flag: countries };
+export const collections = { continent: continents, ocean: oceans, country: countries, capital: countries, flag: countries, state: states };
 export const questions = Object.fromEntries(Object.entries(collections).flatMap(([kind, places]) =>
   places.filter(place => kind !== 'capital' || capitalDistractors[place.id].length > 0).map(place => {
     const key = kind + ':' + place.id;
@@ -121,7 +122,7 @@ export function repeatMiss(queue, index, repeated) {
   queue.splice(Math.min(index + 3, queue.length), 0, key);
 }
 
-const difficulty = { continent: 0, ocean: 1, country: 2, flag: 3, capital: 4 };
+const difficulty = { continent: 0, ocean: 1, country: 2, state: 2, flag: 3, capital: 4 };
 const commonPlaces = new Set(['CA', 'US', 'MX', 'BR', 'GB', 'FR', 'ES', 'IT', 'DE', 'EG', 'IN', 'CN', 'JP', 'AU']);
 
 export function orderQuiz(keys) {
@@ -146,7 +147,11 @@ export function optionsFor(question, turn, total = 1) {
     choices = cities.length === 4 && !challenging ? cities.slice(1) : cities.slice(0, 3);
   } else {
     const pool = collections[kind].filter(item => item.id !== place.id);
-    if (challenging) pool.sort((a, b) => distance(a, place) - distance(b, place));
+    if (kind === 'state') {
+      pool.sort((a, b) => Number(b.division === place.division) - Number(a.division === place.division));
+    } else if (challenging) {
+      pool.sort((a, b) => distance(a, place) - distance(b, place));
+    }
     const start = challenging ? 0 : turn * 5;
     choices = Array.from({ length: 3 }, (_, index) => pool[(start + index) % pool.length].name);
   }

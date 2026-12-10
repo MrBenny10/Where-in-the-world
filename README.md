@@ -30,3 +30,5 @@ After merging, go to **Settings → Pages**, choose **Deploy from a branch**, se
 - The lesson notes and question hints are maintained in `geography.js`. The app uses the seven-continent model and treats Oceania as a region that includes Australia, New Zealand and Pacific islands.
 
 To rebuild the map, download the pinned [Natural Earth GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson), then run `python3 scripts/build-map.py ne_50m_admin_0_countries.geojson data/map.json`.
+
+Travel → United States → Learn U.S. states includes all 50 states across the nine Census divisions. State boundaries come from the U.S. Census Bureau via [us-atlas 3.0.1](https://github.com/topojson/us-atlas). The Albers map uses insets for Alaska and Hawaii.
