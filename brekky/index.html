@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benny Brekky Wrapped • 2026</title>
+<link rel="icon" href="egg.svg">
+<style>
+@font-face{font-family:Fraunces;src:url(font.woff2);font-weight:900}
+*{box-sizing:border-box}
+body{margin:0;--red:#cf3021;--ink:#401f17;background:#fff4d9;color:var(--ink);font:18px Arial,sans-serif;text-align:center;display:flex;flex-direction:column;min-height:100svh}
+body:before,body:after{content:"";height:32px;background:conic-gradient(var(--red) 25%,transparent 0 50%,var(--red) 0 75%,transparent 0) center/32px 32px}
+main{margin:auto;width:100%;padding:32px 14px;outline:none}
+section{animation:appear .38s ease-out}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}}
+small{font:bold 12px Arial;letter-spacing:2.6px;text-transform:uppercase;color:var(--red)}
+.art{position:relative;width:min(78vw,40svh,360px);margin:0 auto 15px}
+img{display:block;width:100%;translate:var(--x,0) var(--y,0);transition:translate .35s ease-out}
+.star{position:absolute;color:var(--red);font:46px Georgia;left:8%;top:6%;translate:calc(-1 * var(--x,0px)) 0}
+.star:nth-child(3){left:92%;top:48%;font-size:35px}
+.star:nth-child(4){left:76%;top:84%;font-size:24px}
+h1,h2{font:900 clamp(32px,min(12.6vw,12svh),114px)/.93 Fraunces,Georgia;letter-spacing:-.065em;color:var(--red);margin:0 auto;text-wrap:balance}
+h1{transform:rotate(-3deg);text-shadow:0 .038em #ffbf65}
+.line{display:block;font-size:.95em}
+.year{display:inline-grid;place-items:center;vertical-align:middle;position:relative;width:3.6em;height:3.6em;background:#ffc42d;color:var(--ink);font-size:.29em;letter-spacing:-.05em;transform:rotate(14deg);clip-path:polygon(100% 50%,91.36192562651274% 57.29322346201107%,96.98463103929542% 67.10100716628344%,86.37306695894642% 71%,88.3022221559489% 82.13938048432696%,76.99707960683466% 82.17386661099707%,75% 93.30127018922192%,64.36484601967808% 89.46709007300815%,58.68240888334652% 99.2403876506104%,50% 92%,41.31759111665349% 99.2403876506104%,35.635153980321924% 89.46709007300815%,25.00000000000001% 93.30127018922194%,23.002920393165347% 82.17386661099707%,11.697777844051103% 82.13938048432698%,13.626933041053583% 71.00000000000001%,3.015368960704585% 67.10100716628344%,8.638074373487264% 57.29322346201107%,0% 50.00000000000001%,8.638074373487257% 42.70677653798894%,3.0153689607045777% 32.89899283371656%,13.626933041053576% 28.999999999999996%,11.697777844051082% 17.86061951567305%,23.002920393165343% 17.826133389002926%,24.99999999999998% 6.698729810778083%,35.63515398032192% 10.532909926991849%,41.31759111665348% 0.7596123493895988%,49.99999999999999% 8%,58.6824088833465% 0.7596123493895917%,64.3648460196781% 10.532909926991849%,74.99999999999997% 6.6987298107780475%,76.99707960683465% 17.82613338900292%,88.3022221559489% 17.860619515673022%,86.37306695894642% 29.000000000000014%,96.98463103929542% 32.89899283371657%,91.36192562651274% 42.70677653798892%);margin-left:.32em}
+p{line-height:1.5;margin:30px auto 24px;max-width:390px;text-wrap:balance;font-size:clamp(16px,4vw,19px)}
+button{cursor:pointer;border:2px solid var(--ink);background:var(--red);color:white;border-radius:60px;font:bold 18px Arial;padding:17px 33px;box-shadow:0 4px var(--ink);transition:.16s}
+button:hover{transform:translateY(-2px)}
+button:active{transform:translateY(3px);box-shadow:none}
+button svg{vertical-align:middle;margin-left:20px}
+footer{margin-top:27px;font-size:14px;font-style:italic}
+b{color:var(--red)}
+h2{font-size:clamp(32px,7vw,57px);max-width:650px;line-height:1.04;margin:20px auto 28px}
+.options{display:grid;gap:15px;max-width:410px;margin:auto}
+.options button{background:#fffcf0;color:var(--ink);font-size:17px}
+.options button:hover,.options button.chosen{background:#ffca36}
+.mini{width:min(190px,24svh);margin:0 auto 20px}
+.back{display:block;margin:24px auto 0;background:none;border:0;box-shadow:none;font-size:15px;color:var(--ink);padding:10px}
+@media(max-width:600px){body:before,body:after{height:24px;background-size:24px 24px}.art{margin-bottom:26px}h1{font-size:13vw}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;translate:none!important}}
+</style>
+<main tabindex="-1" aria-live="polite">
+<section>
+<div class="art"><img src="egg.svg" alt="A smiling fried egg running with a mug of coffee"><span class="star">✦</span><span class="star">✦</span><span class="star">✦</span></div>
+<h1>Benny Brekky<span class="line">Wrapped<span class="year">2026</span></span></h1>
+<p>Five questions. A year of Saturdays.<br>One very lucky husband.</p>
+<button onclick="show(0)">Start the quiz<svg width="25" height="20" viewBox="0 0 25 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h21m-8-8 8 8-8 8"/></svg></button>
+<footer>Made with <b>♥</b> by Benny</footer>
+</section>
+</main>
+<script src="plates.js"></script>
+<script>
+const main=document.querySelector('main'),home=main.innerHTML
+const questions=[
+['What held up my leaning tower of breakfast?',['A heroic slice of toast','One very brave crumpet','Two hash browns in a trench coat'],1,'That little crumpet held up the whole lot. And on a duvet, too.'],
+['What gave my scrambled eggs that unexpected crunch?',['Artisan sea salt','A rogue bit of toast','A piece of eggshell'],2,'Guilty. I owe you one portion of scrambled eggs with absolutely no sound effects.'],
+['I served baked beans. What did I put next to them?',['Green beans','A tiny pot of more baked beans','A formal apology'],0,'Green beans. Apparently I looked at that plate and thought it needed more beans.'],
+['Where should I serve next Saturday’s brekky?',['In bed, on the stripy duvet','At the table, with a proper brew','On the sofa, still in our PJs']],
+['Which brekky wins 2026?',['The mighty crumpet stack','The double bean special','Scrambled eggs, minus the shell']]
+]
+const answers=[]
+function render(html){
+ main.innerHTML='<section>'+html+'</section>'
+ main.focus({preventScroll:true})
+ window.scrollTo(0,0)
+}
+function show(i){
+ if(i<0){render(home);return}
+ const [q,options,correct,note]=questions[i]
+ render('<img class="mini" src="egg.svg" alt=""><small>Question '+(i+1)+' of 5</small><h2>'+q+'</h2><div class="options">'+options.map((a,j)=>'<button data-answer="'+j+'">'+a+'</button>').join('')+'</div><button class="back">← Back</button>')
+ main.querySelector('.back').onclick=()=>show(i-1)
+ const buttons=main.querySelectorAll('[data-answer]')
+ buttons.forEach((button,j)=>button.onclick=()=>{
+  answers[i]=j
+  if(i===4)return finish()
+  if(i===3)return show(4)
+  render(plate(i)+'<small>'+ (correct===j?'Spot on!':'The evidence says otherwise…')+'</small><h2>'+options[correct]+'</h2><p>'+note+'</p><button>Next question →</button><button class="back">← Try again</button>')
+  main.querySelector('button').onclick=()=>show(i+1)
+  main.querySelector('.back').onclick=()=>show(i)
+ })
+}
+function finish(){
+ const score=questions.slice(0,3).filter((q,i)=>answers[i]===q[2]).length
+ render(plate([0,2,1][answers[4]])+'<small>★ Your brekky of the year ★</small><h2>'+questions[4][1][answers[4]]+'</h2><p><strong>Next Saturday</strong><br>'+questions[3][1][answers[3]]+'. I’m cooking.</p><p>You remembered '+score+' out of 3 kitchen incidents. I remember how much I loved making breakfast for you every Saturday.</p><p>Love you, Benny <b>♥</b></p><button onclick="show(-1)">Play again</button><button class="back" onclick="show(4)">← Change my pick</button>')
+}
+function move(x,y){
+ main.style.setProperty('--x',x*14+'px')
+ main.style.setProperty('--y',y*12+'px')
+}
+addEventListener('pointermove',e=>move(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5))
+addEventListener('scroll',()=>move(0,Math.min(scrollY/80,2)))
+</script>
+</html>
