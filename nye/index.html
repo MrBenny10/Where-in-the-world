@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Midnight Mix • NYE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff9ed;background:radial-gradient(ellipse at top left,#452263,transparent 58%),#120f28;font:600 min(2.4vw,3.8vh) Arial,sans-serif}
+main{width:91%;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:4vh 0;gap:3vh}
+header,footer,section,div{display:flex;align-items:center;gap:1.6vw}header{justify-content:space-between;font-size:70%;letter-spacing:.1em;text-transform:uppercase}
+strong{font-size:135%;letter-spacing:-.04em;text-transform:none}i,b{color:#ffce66;font-style:normal}
+section{background:#ffcf6a;color:#211531;border-radius:2.4vh;padding:1.8vh 3vw;position:relative;overflow:hidden}
+section:after{content:'✳';position:absolute;right:26%;font-size:34vh;opacity:.09;pointer-events:none}
+#letter{font:bold 14vh/.95 Arial;min-width:10vh;text-align:center}small{font-size:56%;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:.6vh}
+time{margin-left:auto;font-size:10vh;font-variant-numeric:tabular-nums;letter-spacing:-.06em}
+article{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:1.4vh 1vw}
+div{border:1px solid #ffffff22;background:#ffffff09;border-radius:1.6vh;padding:0 1.6vw;letter-spacing:-.025em}
+b{font-size:65%;font-variant-numeric:tabular-nums}div:last-child{background:#452352;border-color:#dc84ed}div:last-child b{color:#ff9dda}
+footer{justify-content:center}button{border:none;background:#383250;color:inherit;font:inherit;font-size:74%;padding:0 2vw;border-radius:4vh;min-height:max(44px,8vh);cursor:pointer;touch-action:manipulation}
+#go{background:#96f4d0;color:#102537;min-width:23vw;font-size:90%}button:active{transform:scale(.97)}button:disabled{opacity:.45}
+dialog{background:#292042;color:white;border:1px solid #827aaa;border-radius:24px;width:min(620px,90vw);font:500 clamp(18px,2vw,26px)/1.4 Arial}dialog::backdrop{background:#08041cd9}
+@media(orientation:portrait){body{font-size:4vw}main{gap:2vh}article{grid-template-columns:1fr;grid-template-rows:repeat(8,1fr);gap:.6vh}div{padding:0 4vw;gap:4vw}time{font-size:8vw}#letter{font-size:14vw;min-width:10vw}button{min-height:50px}section:after{display:none}}
+</style>
+<main>
+<header><strong><i>✳</i> Midnight Mix</strong><span id="round"></span><button id="rules" style="font-size:100%;min-height:42px">How to play</button></header>
+<section><span id="letter">?</span><span><small id="state">New Year's Eve</small><span id="hint">Get your pens ready</span></span><time>2:00</time></section>
+<article></article>
+<footer><button id="shuffle">Shuffle</button><button id="go">Start round ▶</button><button id="duration">2 min ↻</button></footer>
+</main>
+<dialog><strong>Midnight Mix</strong><p>Grab paper and number it 1–8. Tap Start to reveal one letter for everyone. Write a different answer for each prompt starting with that letter.</p><p>When time runs out, read answers aloud. Matching answers cancel out. Each unique answer earns 1 point.</p><p>For the pink prompt, vote for the funniest valid answer. The winner gets 2 extra points. Tied winners share the spotlight and each get 1 extra point.</p><p>After five rounds, highest total wins!</p><button onclick="this.parentNode.close()">Got it</button></dialog>
+<script>
+const $=s=>document.querySelector(s),go=$('#go'),mix=$('#shuffle'),duration=$('#duration'),clock=$('time')
+const originals=[
+'Party snacks|Breakfast foods|Things in a fridge|Pizza toppings|Things you can drink|Desserts|Takeaway foods|Foods on a stick|Supermarket items|Things on a menu',
+'Cities|Holiday destinations|Places to hide|Places to go on a date|Things at the beach|Things at an airport|Places to get lost|Things in a hotel|Places to shop|Things in a park',
+'Famous people|Movie titles|TV shows|Bands or singers|Fictional characters|Sports stars|Song titles|Things on TV|Book titles|Famous first names',
+'Things you wear|Things in a handbag|Things in a bathroom|Things with wheels|Something expensive|Things in a garage|Things you can break|Things you can lose|Things you can borrow|Things you plug in',
+'Animals|Things that fly|Things that smell|Things that make noise|Things that are round|Things that float|Things that grow|Things that are sticky|Things that bite|Things that sparkle',
+'Jobs|Hobbies|Sports or games|Things you collect|Things you can ride|Things you do daily|Reasons to celebrate|Things you can build|Things you can win|Things you can learn',
+'New Year’s resolutions|Party essentials|Reasons to stay up late|Things to toast|Things to leave behind|Things seen at midnight|Things to do tomorrow|Reasons to dance|Gifts for the host|Party decorations',
+'Worst midnight snack|Terrible band name|Odd thing to yell at midnight|Worst party favour|Bad excuse for being late|Awful first date idea|Strange pet name|Worst thing to sit on|Weirdest party guest|Bad name for a cocktail'
+].map(s=>s.split('|'))
+let decks=originals.map(a=>a.slice()),n=1,secs=120,left,mode,deadline,tick,letters=[],audio,previous=[]
+function pick(a){return a.splice(Math.floor(Math.random()*a.length),1)[0]}
+function deal(){
+$('article').replaceChildren(...decks.map((a,i)=>{
+if(previous[i]&&!a.includes(previous[i])&&mode==='ready')a.unshift(previous[i])
+let p=pick(a),d=document.createElement('div')
+previous[i]=p;d.innerHTML='<b>0'+(i+1)+'</b>'+p;return d
+}))
+}
+function show(){clock.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')}
+function ready(){
+deal();mode='ready';left=secs;show();$('#letter').textContent='?';$('#round').textContent='Round '+n+' / 5'
+$('#state').textContent="New Year's Eve";$('#hint').textContent='Get your pens ready'
+go.textContent='Start round ▶';mix.disabled=false;duration.textContent=secs/60+' min ↻'
+}
+function stop(){
+clearInterval(tick);mode='score';left=0;show();$('#state').textContent='Pens down!'
+$('#hint').textContent=n===5?'Tally final scores':'Score & vote on #8'
+go.textContent=n===5?'Play again ↻':'Next round →';duration.textContent='Scoring'
+if(audio)for(let i=0;i<3;i++){let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.24;o.frequency.value=880;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.21)}
+}
+function pause(){clearInterval(tick);mode='paused';go.textContent='Resume ▶';$('#state').textContent='Paused';duration.textContent='End round'}
+go.onclick=()=>{
+if(mode==='score'){if(++n>5){n=1;letters=[];decks=originals.map(a=>a.slice())}ready();return}
+if(mode==='running')return pause()
+if(mode==='ready'){
+try{audio??=new AudioContext();audio.resume()}catch{}
+if(!letters.length)letters=[...'ABCDEFGHLMNPRSTW']
+$('#letter').textContent=pick(letters);mix.disabled=true
+}
+mode='running';deadline=Date.now()+left*1000;go.textContent='Pause Ⅱ';duration.textContent='End round'
+$('#state').textContent='Your letter';$('#hint').textContent='Write 8 answers'
+tick=setInterval(()=>{left=Math.ceil((deadline-Date.now())/1000);if(left<=0)return stop();show();if(left<=10)$('#hint').textContent='Last few seconds!'},100)
+}
+mix.onclick=deal
+$('#rules').onclick=()=>{if(mode==='running')pause();$('dialog').showModal()}
+duration.onclick=()=>{if(mode==='score')return $('#rules').click()
+if(mode!=='ready')return stop()
+secs=secs%180+60;left=secs;show();duration.textContent=secs/60+' min ↻'}
+ready()
+</script></html>
