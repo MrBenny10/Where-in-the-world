@@ -17,8 +17,9 @@ function board(setup=false){
  const list=panel.querySelector('ol'),foot=panel.querySelector('footer')
  $('#close').onclick=()=>panel.close()
  panel.querySelector('strong').textContent=edit?'Players or teams':final?'🏆 Final standings':scoring?'Round '+n+' scores':'Leaderboard'
- panel.querySelector('p').textContent=edit?'Add one name at a time, or separate names with commas.':scoring?'Enter each round score including bonuses (0–10). Gold shows the running total.':''
+ panel.querySelector('p').textContent=edit?'Add one name at a time, or separate names with commas.':scoring?'Enter totals (0–10). #8 vote winner gets +2. Tied winners get +1 each. Gold shows the running total.':''
  if(edit){
+  panel.onclose=()=>{panel.onclose=null;$('#rules').click()}
   list.insertAdjacentHTML('beforebegin','<form><input placeholder="Player or team name" aria-label="Player or team name" required><button>Add</button></form>')
   const field=$('form input')
   $('form').onsubmit=e=>{
@@ -62,7 +63,7 @@ function board(setup=false){
   btn.textContent=label;btn.onclick=fn;foot.append(btn)
  }
  if(edit){
-  action(players.length?'Show categories →':'Play without scores',()=>{
+  action(players.length?'How to play →':'Play without scores',()=>{
    if($('form input').value.trim())$('form').requestSubmit()
    panel.close()
   })

@@ -36,6 +36,17 @@ li b{width:3em;text-align:right;font-size:100%}
 li button{padding:0;width:46px}
 em{position:fixed;top:-3vh;width:10px;height:20px;pointer-events:none;animation:fall 3s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(680deg)}}
+
+#guide{width:94vw;max-width:none;max-height:95dvh;padding:3vh 4vw;font:600 min(2.42vw,3.8vh)/1.22 Arial;background:#1c1534}
+#guide h1{font-size:1.55em;margin:0;color:#ffce66}
+#guide p{display:flex;gap:2vw;margin:2.4vh 0}
+#guide b{font-size:1em}
+#guide aside{padding:2vh 2vw;border-radius:1em;background:#54285f}
+#guide strong{color:#ffb5eb;font-size:1.08em;letter-spacing:0}
+#guide footer{justify-content:space-between;margin-top:2vh}
+#guide button{background:#96f4d0;color:#122735;font-size:.95em;white-space:nowrap}
+article div:last-child b{text-align:center}
+@media(orientation:portrait){#guide{font-size:4vw}}
 </style>
 <main>
 <header><button id="teams">✳ Teams & scores</button><span id="round"></span><button id="rules" style="font-size:100%;min-height:42px">How to play</button></header>
@@ -43,7 +54,14 @@ em{position:fixed;top:-3vh;width:10px;height:20px;pointer-events:none;animation:
 <article></article>
 <footer><button id="shuffle">Shuffle</button><button id="go">Roll die 🎲</button><button id="duration">2 min ↻</button></footer>
 </main>
-<dialog><strong>Midnight Mix</strong><p>Grab paper and number it 1–8. Tap Roll die. The timer starts when the die lands. Write a different answer for each prompt starting with that letter.</p><p>When time runs out, read answers aloud. Matching answers cancel out. Each unique answer earns 1 point.</p><p>For the pink prompt, vote for the funniest valid answer. The winner gets 2 extra points. Tied winners share the spotlight and each get 1 extra point.</p><p>After five rounds, highest total wins!</p><button onclick="this.parentNode.close()">Got it</button></dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+<h1 id="guideTitle">How to play</h1>
+<p><b>1</b>Number your paper 1–8. The timer starts when the die lands.</p>
+<p><b>2</b>Write one different answer per category. Every answer must start with the rolled letter.</p>
+<p><b>3</b>When time’s up, read answers aloud. Each unique valid answer earns 1 point. Matches in the same category score 0.</p>
+<aside><strong>#8 · Funniest answer bonus</strong><br>Score #8 as usual, then vote for the funniest valid answer. Winner gets +2 points. Tied winners get +1 each.</aside>
+<footer>Highest total after 5 rounds wins.<button onclick="this.parentNode.parentNode.close()">Got it →</button></footer>
+</dialog>
 <script>
 const $=s=>document.querySelector(s),go=$('#go'),mix=$('#shuffle'),duration=$('#duration'),clock=$('time')
 const originals=[
@@ -62,7 +80,7 @@ function deal(restore=false){
 $('article').replaceChildren(...decks.map((a,i)=>{
 if(restore!==true && previous[i]&&!a.includes(previous[i])&&mode==='ready')a.unshift(previous[i])
 let p=restore===true?previous[i]:pick(a),d=document.createElement('div')
-previous[i]=p;d.innerHTML='<b>0'+(i+1)+'</b>'+p;return d
+previous[i]=p;d.innerHTML=(i===7?'<b>08<br>+2 BONUS</b>':'<b>0'+(i+1)+'</b>')+p;return d
 }))
 }
 function show(){clock.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')}
@@ -98,4 +116,4 @@ $('#rules').onclick=()=>{if(mode==='running')pause();$('dialog').showModal()}
 duration.onclick=()=>{if(mode==='score')return $('#rules').click()
 if(mode!=='ready')return stop()
 secs=secs%180+60;left=secs;show();duration.textContent=secs/60+' min ↻'}
-</script><script src="die.js"></script><script src="score.js?die=1"></script></html>
+</script><script src="die.js"></script><script src="score.js?rules=2"></script></html>
