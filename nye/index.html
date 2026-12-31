@@ -17,9 +17,28 @@ footer{justify-content:center}button{border:none;background:#383250;color:inheri
 #go{background:#96f4d0;color:#102537;min-width:23vw;font-size:90%}button:active{transform:scale(.97)}button:disabled{opacity:.45}
 dialog{background:#292042;color:white;border:1px solid #827aaa;border-radius:24px;width:min(620px,90vw);font:500 clamp(18px,2vw,26px)/1.4 Arial}dialog::backdrop{background:#08041cd9}
 @media(orientation:portrait){body{font-size:4vw}main{gap:2vh}article{grid-template-columns:1fr;grid-template-rows:repeat(8,1fr);gap:.6vh}div{padding:0 4vw;gap:4vw}time{font-size:8vw}#letter{font-size:14vw;min-width:10vw}button{min-height:50px}section:after{display:none}}
+
+#teams{font-size:100%;color:#96f4d0;min-height:42px}
+#panel{width:min(900px,94vw);padding:3vh 3vw;max-height:92dvh}
+#panel header{font-size:82%;color:#ffce66}
+#panel footer{margin-top:2vh;flex-wrap:wrap}
+#panel button{min-height:46px;font-weight:bold;font-size:85%}
+#panel footer button:last-child,form button{background:#96f4d0;color:#122735}
+#panel p{font-size:80%;margin:1vh 0}
+form,li{display:flex;align-items:center;gap:1vw;padding:1vh 0}
+input{font:inherit;width:0;flex:1;padding:.35em;border-radius:12px;border:0;text-align:center}
+form input{text-align:left}
+ol{margin:0;padding:0;max-height:47dvh;overflow:auto}
+li{border-bottom:1px solid #ffffff24}
+li span{flex:1;overflow-wrap:anywhere}
+li input{flex:none;width:3em}
+li b{width:3em;text-align:right;font-size:100%}
+li button{padding:0;width:46px}
+em{position:fixed;top:-3vh;width:10px;height:20px;pointer-events:none;animation:fall 3s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(680deg)}}
 </style>
 <main>
-<header><strong><i>✳</i> Midnight Mix</strong><span id="round"></span><button id="rules" style="font-size:100%;min-height:42px">How to play</button></header>
+<header><button id="teams">✳ Teams & scores</button><span id="round"></span><button id="rules" style="font-size:100%;min-height:42px">How to play</button></header>
 <section><span id="letter">?</span><span><small id="state">New Year's Eve</small><span id="hint">Get your pens ready</span></span><time>2:00</time></section>
 <article></article>
 <footer><button id="shuffle">Shuffle</button><button id="go">Start round ▶</button><button id="duration">2 min ↻</button></footer>
@@ -39,28 +58,29 @@ const originals=[
 ].map(s=>s.split('|'))
 let decks=originals.map(a=>a.slice()),n=1,secs=120,left,mode,deadline,tick,letters=[],audio,previous=[]
 function pick(a){return a.splice(Math.floor(Math.random()*a.length),1)[0]}
-function deal(){
+function deal(restore=false){
 $('article').replaceChildren(...decks.map((a,i)=>{
-if(previous[i]&&!a.includes(previous[i])&&mode==='ready')a.unshift(previous[i])
-let p=pick(a),d=document.createElement('div')
+if(restore!==true && previous[i]&&!a.includes(previous[i])&&mode==='ready')a.unshift(previous[i])
+let p=restore===true?previous[i]:pick(a),d=document.createElement('div')
 previous[i]=p;d.innerHTML='<b>0'+(i+1)+'</b>'+p;return d
 }))
 }
 function show(){clock.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')}
-function ready(){
-deal();mode='ready';left=secs;show();$('#letter').textContent='?';$('#round').textContent='Round '+n+' / 5'
+function ready(restore=false){
+deal(restore);mode='ready';left=secs;show();$('#letter').textContent='?';$('#round').textContent='Round '+n+' / 5'
 $('#state').textContent="New Year's Eve";$('#hint').textContent='Get your pens ready'
 go.textContent='Start round ▶';mix.disabled=false;duration.textContent=secs/60+' min ↻'
 }
-function stop(){
+function stop(silent=false){
 clearInterval(tick);mode='score';left=0;show();$('#state').textContent='Pens down!'
 $('#hint').textContent=n===5?'Tally final scores':'Score & vote on #8'
-go.textContent=n===5?'Play again ↻':'Next round →';duration.textContent='Scoring'
-if(audio)for(let i=0;i<3;i++){let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.24;o.frequency.value=880;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.21)}
+go.textContent=players.length?'Scores →':n===5?'Play again ↻':'Next round →';duration.textContent='Scoring'
+if(!silent){save();if(players.length)board()}
+if(!silent && audio)for(let i=0;i<3;i++){let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.24;o.frequency.value=880;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.21)}
 }
 function pause(){clearInterval(tick);mode='paused';go.textContent='Resume ▶';$('#state').textContent='Paused';duration.textContent='End round'}
 go.onclick=()=>{
-if(mode==='score'){if(++n>5){n=1;letters=[];decks=originals.map(a=>a.slice())}ready();return}
+if(mode==='score'){if(players.length)return board();if(++n>5){n=1;letters=[];decks=originals.map(a=>a.slice())}ready();return}
 if(mode==='running')return pause()
 if(mode==='ready'){
 try{audio??=new AudioContext();audio.resume()}catch{}
@@ -76,5 +96,4 @@ $('#rules').onclick=()=>{if(mode==='running')pause();$('dialog').showModal()}
 duration.onclick=()=>{if(mode==='score')return $('#rules').click()
 if(mode!=='ready')return stop()
 secs=secs%180+60;left=secs;show();duration.textContent=secs/60+' min ↻'}
-ready()
-</script></html>
+</script><script src="score.js"></script></html>
