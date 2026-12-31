@@ -5,7 +5,7 @@ let players=[], final=false
 const total=p=>p.scores.reduce((a,b)=>a+b,0)
 function save(){
  try{
-  localStorage.setItem(key,JSON.stringify({players,n,mode,secs,left,deadline,letters,decks,previous,letter:$('#letter').textContent,final}))
+  localStorage.setItem(key,JSON.stringify({rollResult,players,n,mode,secs,left,deadline,letters,decks,previous,letter:$('#letter').textContent,final}))
  }catch{$('#teams').textContent='Scores · save failed'}
 }
 document.addEventListener('click',save)
@@ -99,7 +99,8 @@ if(data){
  ;({players,n,secs,letters,decks,previous,final}=data)
  ready(true)
  $('#letter').textContent=data.letter
- if(data.mode!=='ready'){
+ if(data.mode==='rolling')roll(data.rollResult)
+ else if(data.mode!=='ready'){
   mix.disabled=true
   left=data.mode==='running'?Math.ceil((data.deadline-Date.now())/1000):data.left
   if(data.mode==='score'||left<=0){stop(true);if(players.length)board()}

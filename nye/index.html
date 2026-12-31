@@ -41,9 +41,9 @@ em{position:fixed;top:-3vh;width:10px;height:20px;pointer-events:none;animation:
 <header><button id="teams">✳ Teams & scores</button><span id="round"></span><button id="rules" style="font-size:100%;min-height:42px">How to play</button></header>
 <section><span id="letter">?</span><span><small id="state">New Year's Eve</small><span id="hint">Get your pens ready</span></span><time>2:00</time></section>
 <article></article>
-<footer><button id="shuffle">Shuffle</button><button id="go">Start round ▶</button><button id="duration">2 min ↻</button></footer>
+<footer><button id="shuffle">Shuffle</button><button id="go">Roll die 🎲</button><button id="duration">2 min ↻</button></footer>
 </main>
-<dialog><strong>Midnight Mix</strong><p>Grab paper and number it 1–8. Tap Start to reveal one letter for everyone. Write a different answer for each prompt starting with that letter.</p><p>When time runs out, read answers aloud. Matching answers cancel out. Each unique answer earns 1 point.</p><p>For the pink prompt, vote for the funniest valid answer. The winner gets 2 extra points. Tied winners share the spotlight and each get 1 extra point.</p><p>After five rounds, highest total wins!</p><button onclick="this.parentNode.close()">Got it</button></dialog>
+<dialog><strong>Midnight Mix</strong><p>Grab paper and number it 1–8. Tap Roll die. The timer starts when the die lands. Write a different answer for each prompt starting with that letter.</p><p>When time runs out, read answers aloud. Matching answers cancel out. Each unique answer earns 1 point.</p><p>For the pink prompt, vote for the funniest valid answer. The winner gets 2 extra points. Tied winners share the spotlight and each get 1 extra point.</p><p>After five rounds, highest total wins!</p><button onclick="this.parentNode.close()">Got it</button></dialog>
 <script>
 const $=s=>document.querySelector(s),go=$('#go'),mix=$('#shuffle'),duration=$('#duration'),clock=$('time')
 const originals=[
@@ -69,7 +69,7 @@ function show(){clock.textContent=Math.floor(left/60)+':'+String(left%60).padSta
 function ready(restore=false){
 deal(restore);mode='ready';left=secs;show();$('#letter').textContent='?';$('#round').textContent='Round '+n+' / 5'
 $('#state').textContent="New Year's Eve";$('#hint').textContent='Get your pens ready'
-go.textContent='Start round ▶';mix.disabled=false;duration.textContent=secs/60+' min ↻'
+go.textContent='Roll die 🎲';mix.disabled=false;duration.textContent=secs/60+' min ↻'
 }
 function stop(silent=false){
 clearInterval(tick);mode='score';left=0;show();$('#state').textContent='Pens down!'
@@ -84,9 +84,11 @@ if(mode==='score'){if(players.length)return board();if(++n>5){n=1;letters=[];dec
 if(mode==='running')return pause()
 if(mode==='ready'){
 try{audio??=new AudioContext();audio.resume()}catch{}
-if(!letters.length)letters=[...'ABCDEFGHLMNPRSTW']
-$('#letter').textContent=pick(letters);mix.disabled=true
+return roll()
 }
+startClock()
+}
+function startClock(){
 mode='running';deadline=Date.now()+left*1000;go.textContent='Pause Ⅱ';duration.textContent='End round'
 $('#state').textContent='Your letter';$('#hint').textContent='Write 8 answers'
 tick=setInterval(()=>{left=Math.ceil((deadline-Date.now())/1000);if(left<=0)return stop();show();if(left<=10)$('#hint').textContent='Last few seconds!'},100)
@@ -96,4 +98,4 @@ $('#rules').onclick=()=>{if(mode==='running')pause();$('dialog').showModal()}
 duration.onclick=()=>{if(mode==='score')return $('#rules').click()
 if(mode!=='ready')return stop()
 secs=secs%180+60;left=secs;show();duration.textContent=secs/60+' min ↻'}
-</script><script src="score.js"></script></html>
+</script><script src="die.js"></script><script src="score.js?die=1"></script></html>
