@@ -24,7 +24,7 @@ h1{transform:rotate(-3deg);text-shadow:0 .038em #ffbf65}
 .year{display:inline-grid;place-items:center;vertical-align:middle;position:relative;width:3.6em;height:3.6em;background:#ffc42d;color:var(--ink);font-size:.29em;letter-spacing:-.05em;transform:rotate(14deg);clip-path:polygon(100% 50%,91.36192562651274% 57.29322346201107%,96.98463103929542% 67.10100716628344%,86.37306695894642% 71%,88.3022221559489% 82.13938048432696%,76.99707960683466% 82.17386661099707%,75% 93.30127018922192%,64.36484601967808% 89.46709007300815%,58.68240888334652% 99.2403876506104%,50% 92%,41.31759111665349% 99.2403876506104%,35.635153980321924% 89.46709007300815%,25.00000000000001% 93.30127018922194%,23.002920393165347% 82.17386661099707%,11.697777844051103% 82.13938048432698%,13.626933041053583% 71.00000000000001%,3.015368960704585% 67.10100716628344%,8.638074373487264% 57.29322346201107%,0% 50.00000000000001%,8.638074373487257% 42.70677653798894%,3.0153689607045777% 32.89899283371656%,13.626933041053576% 28.999999999999996%,11.697777844051082% 17.86061951567305%,23.002920393165343% 17.826133389002926%,24.99999999999998% 6.698729810778083%,35.63515398032192% 10.532909926991849%,41.31759111665348% 0.7596123493895988%,49.99999999999999% 8%,58.6824088833465% 0.7596123493895917%,64.3648460196781% 10.532909926991849%,74.99999999999997% 6.6987298107780475%,76.99707960683465% 17.82613338900292%,88.3022221559489% 17.860619515673022%,86.37306695894642% 29.000000000000014%,96.98463103929542% 32.89899283371657%,91.36192562651274% 42.70677653798892%);margin-left:.32em}
 p{line-height:1.5;margin:30px auto 24px;max-width:390px;text-wrap:balance;font-size:clamp(16px,4vw,19px)}
 button{cursor:pointer;border:2px solid var(--ink);background:var(--red);color:white;border-radius:60px;font:bold 18px Arial;padding:17px 33px;box-shadow:0 4px var(--ink);transition:.16s}
-button:hover{transform:translateY(-2px)}
+button{touch-action:manipulation}
 button:active{transform:translateY(3px);box-shadow:none}
 button svg{vertical-align:middle;margin-left:20px}
 footer{margin-top:27px;font-size:14px;font-style:italic}
@@ -32,7 +32,11 @@ b{color:var(--red)}
 h2{font-size:clamp(32px,7vw,57px);max-width:650px;line-height:1.04;margin:20px auto 28px}
 .options{display:grid;gap:15px;max-width:410px;margin:auto}
 .options button{background:#fffcf0;color:var(--ink);font-size:17px}
-.options button:hover,.options button.chosen{background:#ffca36}
+@media (hover:hover) and (pointer:fine){
+ button:hover{transform:translateY(-2px)}
+ .options button:hover{background:#ffca36}
+}
+.options button:active{background:#ffca36}
 .mini{width:min(190px,24svh);margin:0 auto 20px}
 .back{display:block;margin:24px auto 0;background:none;border:0;box-shadow:none;font-size:15px;color:var(--ink);padding:10px}
 @media(max-width:600px){body:before,body:after{height:24px;background-size:24px 24px}.art{margin-bottom:26px}h1{font-size:13vw}}
