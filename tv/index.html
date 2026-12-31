@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Midnight • 2027</title>
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Happy New Year, Stockholm! • 2027</title>
 <style>
 body{margin:0;background:radial-gradient(ellipse at bottom,#401642,#130e2b 48%,#050516);color:#ffe0a2;font-family:Arial,sans-serif;display:grid;place-items:center;height:100vh;overflow:hidden;text-align:center}
 canvas,button{position:fixed}canvas{inset:0}main{position:relative;text-shadow:0 0 4vw #ffac5044}
@@ -14,7 +14,7 @@ const q=s=>document.querySelector(s),c=q('canvas'),g=c.getContext('2d'),rand=Mat
 let target=Date.parse('2027-01-01T00:00:00+01:00'),done=false
 function tick(){
 let t=Math.max(0,Math.ceil((target-Date.now())/1000))
-if(!t&&!done){done=true;q('header').textContent='✦　 HAPPY NEW YEAR　 ✦';q('footer').textContent='Cheers to a new beginning!'}
+if(!t&&!done){done=true;q('header').textContent='✦　 HAPPY NEW YEAR, STOCKHOLM!　 ✦';q('footer').textContent='Gott nytt år!'}
 q('strong').textContent=done?'2027':[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 tick();setInterval(tick,150)
